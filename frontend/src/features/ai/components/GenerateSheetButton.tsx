@@ -124,23 +124,30 @@ export function GenerateSheetButton({ course }: { course: Course }) {
         <div className="flex flex-col gap-3">
           {jobId === null && (
             <>
-              <p>
-                Le texte de ce cours (jusqu'à une trentaine de pages) sera
-                envoyé au service d'IA <strong>Mistral AI</strong> pour rédiger
-                une fiche de révision. Elle sera rangée dans ce casier, et tu
-                pourras la modifier.
-              </p>
+              {quota.isPending && (
+                <p role="status">Vérification de ton quota…</p>
+              )}
+              {quota.isError && (
+                <p role="alert" className="font-semibold text-danger">
+                  Impossible de vérifier ton quota pour le moment. Réessaie dans
+                  quelques instants.
+                </p>
+              )}
+              {quota.data && (
+                <>
+                  <p>
+                    {quota.data.externalProcessing
+                      ? "Le contenu de ce cours sera envoyé à Mistral AI (hébergé en Europe) pour générer la fiche."
+                      : "Le contenu de ce cours est analysé par un modèle d'IA installé sur nos serveurs : il n'est envoyé à aucun service extérieur."}
+                  </p>
+                  <p>{remainingLabel(remaining, quota.data.limit)}</p>
+                </>
+              )}
               <p>
                 <Link to="/confidentialite" className="underline">
                   En savoir plus sur l'utilisation de tes données
                 </Link>
               </p>
-              {quota.isPending && (
-                <p role="status">Vérification de ton quota…</p>
-              )}
-              {quota.data && (
-                <p>{remainingLabel(remaining, quota.data.limit)}</p>
-              )}
               {startError && (
                 <p role="alert" className="font-semibold text-danger">
                   {startError}
@@ -153,7 +160,7 @@ export function GenerateSheetButton({ course }: { course: Course }) {
           {jobId !== null && (
             <p role="status">
               {running &&
-                "Génération en cours… Cela peut prendre jusqu'à une minute. Tu peux fermer cette fenêtre : la fiche apparaîtra dans le casier."}
+                "Génération en cours… Cela peut prendre quelques minutes. Tu peux fermer cette fenêtre : la fiche apparaîtra dans le casier."}
               {status === "succeeded" && "Ta fiche est prête."}
             </p>
           )}

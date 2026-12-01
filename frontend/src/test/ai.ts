@@ -36,4 +36,9 @@ export const FAILED_JOB = {
   finished_at: "2026-12-01T10:00:20Z",
 };
 
-export const QUOTA = { limit: 3, used: 1, remaining: 2 };
+export const QUOTA = {
+  limit: 3,
+  used: 1,
+  remaining: 2,
+  external_processing: false,
+};

@@ -17,6 +17,14 @@ from .mistral import MistralClient
 from .ollama import OllamaClient
 from .retry import complete_with_retry
 
+# Providers that send the course to a third party (must be disclosed to the student).
+EXTERNAL_PROVIDERS = frozenset({"mistral"})
+
+
+def is_external_provider() -> bool:
+    return settings.LLM_PROVIDER in EXTERNAL_PROVIDERS
+
+
 __all__ = [
     "FakeLLMClient",
     "LLMClient",
@@ -32,6 +40,7 @@ __all__ = [
     "get_llm_client",
     "MistralClient",
     "OllamaClient",
+    "is_external_provider",
 ]
 
 

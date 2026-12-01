@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 from apps.documents.selectors import get_course
 
+from .llm import is_external_provider
 from .models import AIJob
 from .quotas import daily_sheet_limit, reserve_sheet_generation, sheet_generations_today
 from .serializers import AIJobSerializer, QuotaSerializer
@@ -44,5 +45,10 @@ class SheetQuotaView(APIView):
     def get(self, request):
         limit = daily_sheet_limit(request.user)
         used = sheet_generations_today(request.user)
-        data = {"limit": limit, "used": used, "remaining": max(limit - used, 0)}
+        data = {
+            "limit": limit,
+            "used": used,
+            "remaining": max(limit - used, 0),
+            "external_processing": is_external_provider(),
+        }
         return Response(QuotaSerializer(data).data)

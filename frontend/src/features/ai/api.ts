@@ -24,13 +24,21 @@ const aiJobSchema = z
 
 export type AIJob = z.output<typeof aiJobSchema>;
 
-const quotaSchema = z.object({
-  limit: z.number(),
-  used: z.number(),
-  remaining: z.number(),
-});
+const quotaSchema = z
+  .object({
+    limit: z.number(),
+    used: z.number(),
+    remaining: z.number(),
+    external_processing: z.boolean(),
+  })
+  .transform((quota) => ({
+    limit: quota.limit,
+    used: quota.used,
+    remaining: quota.remaining,
+    externalProcessing: quota.external_processing,
+  }));
 
-export type SheetQuota = z.infer<typeof quotaSchema>;
+export type SheetQuota = z.output<typeof quotaSchema>;
 
 export function startSheetGeneration(courseId: number): Promise<AIJob> {
   return api.post(

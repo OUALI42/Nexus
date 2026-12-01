@@ -29,3 +29,4 @@ class QuotaSerializer(serializers.Serializer):
     limit = serializers.IntegerField()
     used = serializers.IntegerField()
     remaining = serializers.IntegerField()
+    external_processing = serializers.BooleanField()

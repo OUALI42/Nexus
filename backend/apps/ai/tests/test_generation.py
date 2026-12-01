@@ -233,6 +233,18 @@ def test_running_a_job_twice_creates_a_single_sheet(verified_user):
 def test_generation_task_has_longer_time_limits_than_default(settings):
     from apps.ai.tasks import generate_sheet_task
 
-    assert generate_sheet_task.soft_time_limit == settings.SHEET_GENERATION_SOFT_TIME_LIMIT
+    assert (
+        generate_sheet_task.soft_time_limit == settings.SHEET_GENERATION_SOFT_TIME_LIMIT
+    )
     assert generate_sheet_task.time_limit == settings.SHEET_GENERATION_TIME_LIMIT
     assert generate_sheet_task.soft_time_limit > settings.CELERY_TASK_SOFT_TIME_LIMIT
+
+
+def test_quota_tells_whether_the_course_leaves_our_servers(logged_client, settings):
+    url = reverse("ai:quota")
+
+    settings.LLM_PROVIDER = "ollama"
+    assert logged_client.get(url).json()["external_processing"] is False
+
+    settings.LLM_PROVIDER = "mistral"
+    assert logged_client.get(url).json()["external_processing"] is True
