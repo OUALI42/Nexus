@@ -12,3 +12,9 @@ class QuotaExceeded(APIException):
             f"Tu as atteint ta limite de {limit} fiches générées par jour. "
             "Elle se réinitialise à minuit."
         )
+
+
+class CourseNotReady(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "course_not_ready"
+    default_detail = "Ce cours ne peut pas encore servir à générer une fiche."

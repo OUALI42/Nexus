@@ -7,6 +7,8 @@ from .validators import format_size, has_pdf_signature
 
 class CourseSerializer(serializers.ModelSerializer):
     analysis_status = serializers.CharField(source="status", read_only=True)
+    # Readable reason, written for the student (never a technical detail).
+    analysis_error = serializers.CharField(source="error_message", read_only=True)
     file_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -16,6 +18,7 @@ class CourseSerializer(serializers.ModelSerializer):
             "title",
             "size_bytes",
             "analysis_status",
+            "analysis_error",
             "created_at",
             "file_url",
         ]

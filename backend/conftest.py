@@ -45,3 +45,22 @@ def csrf_post(api_client):
         )
 
     return post
+
+
+# Django accepts an unmasked 32-char secret both in the cookie and the header.
+CSRF_SECRET = "a" * 32
+
+
+@pytest.fixture
+def other_user(django_user_model):
+    return django_user_model.objects.create_user(
+        email="grace@example.com", password="Str0ng-password!"
+    )
+
+
+@pytest.fixture
+def logged_client(api_client, verified_user):
+    """Logged in as verified_user, with a CSRF token for writes."""
+    api_client.force_login(verified_user)
+    api_client.cookies["csrftoken"] = CSRF_SECRET
+    return api_client
