@@ -15,9 +15,9 @@ def _delay(attempt: int, error: LLMError) -> float:
     if isinstance(error, LLMRateLimited) and error.retry_after:
         return min(error.retry_after, MAX_DELAY_SECONDS)
     # Exponential backoff (1 s, 2 s…) plus jitter, so retries do not all hit at once.
-    return min(
-        BASE_DELAY_SECONDS * 2 ** (attempt - 1), MAX_DELAY_SECONDS
-    ) + random.uniform(0, 0.5)
+    backoff = min(BASE_DELAY_SECONDS * 2 ** (attempt - 1), MAX_DELAY_SECONDS)
+    # Not security-related: a predictable jitter is harmless here.
+    return backoff + random.uniform(0, 0.5)  # noqa: S311
 
 
 def complete_with_retry(client: LLMClient, request: LLMRequest) -> LLMResponse:

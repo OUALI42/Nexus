@@ -266,6 +266,8 @@ DEMO_ACCOUNT_PASSWORD = env("DEMO_ACCOUNT_PASSWORD", default="")
 
 # Fallback upload limit for accounts without a subscription (e.g. the S1 admin).
 DEFAULT_MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+# Same idea for AI sheets: accounts without a subscription get the lowest limit.
+DEFAULT_DAILY_SHEET_GENERATIONS = 3
 
 
 # --- Celery (background tasks) -------------------------------------------
