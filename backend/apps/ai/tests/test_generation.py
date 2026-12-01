@@ -228,3 +228,11 @@ def test_running_a_job_twice_creates_a_single_sheet(verified_user):
     run_sheet_generation(job.pk)
 
     assert RevisionSheet.objects.filter(ai_job=job).count() == 1
+
+
+def test_generation_task_has_longer_time_limits_than_default(settings):
+    from apps.ai.tasks import generate_sheet_task
+
+    assert generate_sheet_task.soft_time_limit == settings.SHEET_GENERATION_SOFT_TIME_LIMIT
+    assert generate_sheet_task.time_limit == settings.SHEET_GENERATION_TIME_LIMIT
+    assert generate_sheet_task.soft_time_limit > settings.CELERY_TASK_SOFT_TIME_LIMIT

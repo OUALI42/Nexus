@@ -287,6 +287,11 @@ CELERY_TASK_SOFT_TIME_LIMIT = 240
 CELERY_TASK_TIME_LIMIT = 300
 CELERY_TIMEZONE = TIME_ZONE
 
+# AI sheet generation on a local CPU model takes minutes: it gets its own,
+# longer limits. Other tasks keep the global ones above.
+SHEET_GENERATION_SOFT_TIME_LIMIT = env.int("SHEET_GENERATION_SOFT_TIME_LIMIT", default=540)
+SHEET_GENERATION_TIME_LIMIT = env.int("SHEET_GENERATION_TIME_LIMIT", default=600)
+
 # --- LLM ------------------------------------------------------------------
 # "fake" by default: a missing setting never triggers a paid call.
 LLM_PROVIDER = env("LLM_PROVIDER", default="fake")
