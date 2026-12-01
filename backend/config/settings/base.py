@@ -284,3 +284,12 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TASK_SOFT_TIME_LIMIT = 240
 CELERY_TASK_TIME_LIMIT = 300
 CELERY_TIMEZONE = TIME_ZONE
+
+# --- LLM ------------------------------------------------------------------
+# "fake" by default: a missing setting never triggers a paid call.
+LLM_PROVIDER = env("LLM_PROVIDER", default="fake")
+LLM_TIMEOUT_SECONDS = 60
+MISTRAL_API_KEY = env("MISTRAL_API_KEY", default="")
+MISTRAL_API_URL = "https://api.mistral.ai/v1/chat/completions"
+# "latest" aliases move over time: pin an exact version before production.
+MISTRAL_MODEL = env("MISTRAL_MODEL", default="mistral-small-latest")
