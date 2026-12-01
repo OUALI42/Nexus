@@ -266,3 +266,21 @@ DEMO_ACCOUNT_PASSWORD = env("DEMO_ACCOUNT_PASSWORD", default="")
 
 # Fallback upload limit for accounts without a subscription (e.g. the S1 admin).
 DEFAULT_MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+
+
+# --- Celery (background tasks) -------------------------------------------
+# Database 1: the cache and the sessions already use database 0.
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://redis:6379/1")
+# Results are stored in our own models (AIJob, Document), not by Celery.
+CELERY_TASK_IGNORE_RESULT = True
+# JSON only: pickle would let a forged message run arbitrary code.
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+# A task is acknowledged only once finished: if the worker dies, it runs again.
+CELERY_TASK_ACKS_LATE = True
+# Long tasks: each worker process takes one task at a time.
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+# A stuck task is stopped (soft limit first, to let it record the failure).
+CELERY_TASK_SOFT_TIME_LIMIT = 240
+CELERY_TASK_TIME_LIMIT = 300
+CELERY_TIMEZONE = TIME_ZONE

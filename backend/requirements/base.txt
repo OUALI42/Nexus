@@ -8,3 +8,5 @@ django-filter>=25.1
 django-axes[ipware]==9.0.0
 redis==8.1.0
 nh3==0.3.8
+celery==5.7.0
+pypdf[crypto]==7.2.0

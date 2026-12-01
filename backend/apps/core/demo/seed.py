@@ -9,6 +9,7 @@ from django.utils.timezone import now
 from apps.accounts.models import Profile, User
 from apps.billing.models import Plan, Subscription
 from apps.documents.models import Document
+from apps.documents.services import ingest_document
 from apps.revision.models import RevisionSheet
 from apps.revision.sanitizer import sanitize_sheet_html
 from apps.subjects.models import Subject
@@ -98,7 +99,7 @@ def _create_course(user: User, subject: Subject, course: DemoCourse) -> bool:
 
     content = build_pdf(course.title, course.paragraphs)
     filename = f"{slugify(course.title)}.pdf"
-    Document.objects.create(
+    document = Document.objects.create(
         owner=user,
         subject=subject,
         title=course.title,
@@ -110,4 +111,6 @@ def _create_course(user: User, subject: Subject, course: DemoCourse) -> bool:
         sha256=hashlib.sha256(content).hexdigest(),
         page_count=1,
     )
+    # Synchronous: demo courses must be ready even without a worker running.
+    ingest_document(document.pk)
     return True

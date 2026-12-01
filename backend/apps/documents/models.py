@@ -68,6 +68,8 @@ class Chunk(models.Model):
         Document, on_delete=models.CASCADE, related_name="chunks"
     )
     position = models.PositiveIntegerField()
+    # 1-based page of the PDF: lets the AI cite "document + page" later.
+    page_number = models.PositiveIntegerField()
     content = models.TextField()
     token_count = models.PositiveIntegerField(default=0)
 
