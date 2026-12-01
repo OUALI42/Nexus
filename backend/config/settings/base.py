@@ -296,6 +296,12 @@ MISTRAL_API_URL = "https://api.mistral.ai/v1/chat/completions"
 # "latest" aliases move over time: pin an exact version before production.
 MISTRAL_MODEL = env("MISTRAL_MODEL", default="mistral-small-latest")
 
-# Per-request ceilings (also protect against cost blow-ups).
-LLM_MAX_INPUT_TOKENS = 12_000
-LLM_MAX_OUTPUT_TOKENS = 2_000
+# Token caps per request: depend on the provider (a local CPU model is much slower).
+LLM_MAX_INPUT_TOKENS = env.int("LLM_MAX_INPUT_TOKENS", default=12_000)
+LLM_MAX_OUTPUT_TOKENS = env.int("LLM_MAX_OUTPUT_TOKENS", default=2_000)
+
+# Local LLM served by Ollama (free, data never leaves the machine).
+OLLAMA_URL = env("OLLAMA_URL", default="http://host.docker.internal:11434")
+OLLAMA_MODEL = env("OLLAMA_MODEL", default="qwen2.5:3b")
+OLLAMA_NUM_CTX = env.int("OLLAMA_NUM_CTX", default=8192)
+OLLAMA_TIMEOUT_SECONDS = env.int("OLLAMA_TIMEOUT_SECONDS", default=300)

@@ -14,6 +14,7 @@ from .base import (
 )
 from .fake import FakeLLMClient
 from .mistral import MistralClient
+from .ollama import OllamaClient
 from .retry import complete_with_retry
 
 __all__ = [
@@ -29,6 +30,8 @@ __all__ = [
     "LLMUnavailable",
     "complete_with_retry",
     "get_llm_client",
+    "MistralClient",
+    "OllamaClient",
 ]
 
 
@@ -46,5 +49,12 @@ def get_llm_client() -> LLMClient:
             model=settings.MISTRAL_MODEL,
             url=settings.MISTRAL_API_URL,
             timeout=settings.LLM_TIMEOUT_SECONDS,
+        )
+    if settings.LLM_PROVIDER == "ollama":
+        return OllamaClient(
+            url=settings.OLLAMA_URL,
+            model=settings.OLLAMA_MODEL,
+            num_ctx=settings.OLLAMA_NUM_CTX,
+            timeout=settings.OLLAMA_TIMEOUT_SECONDS,
         )
     raise ImproperlyConfigured(f"Unknown LLM_PROVIDER: {settings.LLM_PROVIDER!r}")
