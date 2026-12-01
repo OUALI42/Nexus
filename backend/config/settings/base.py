@@ -293,3 +293,7 @@ MISTRAL_API_KEY = env("MISTRAL_API_KEY", default="")
 MISTRAL_API_URL = "https://api.mistral.ai/v1/chat/completions"
 # "latest" aliases move over time: pin an exact version before production.
 MISTRAL_MODEL = env("MISTRAL_MODEL", default="mistral-small-latest")
+
+# Per-request ceilings (also protect against cost blow-ups).
+LLM_MAX_INPUT_TOKENS = 12_000
+LLM_MAX_OUTPUT_TOKENS = 2_000

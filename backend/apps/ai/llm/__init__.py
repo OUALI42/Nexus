@@ -4,6 +4,7 @@ from django.core.exceptions import ImproperlyConfigured
 from .base import (
     LLMClient,
     LLMError,
+    LLMInvalidOutput,
     LLMRateLimited,
     LLMRejected,
     LLMRequest,
@@ -19,6 +20,7 @@ __all__ = [
     "FakeLLMClient",
     "LLMClient",
     "LLMError",
+    "LLMInvalidOutput",
     "LLMRateLimited",
     "LLMRejected",
     "LLMRequest",

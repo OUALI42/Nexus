@@ -57,6 +57,15 @@ class LLMRejected(LLMError):
     message = "Le service d'IA a refusé la demande."
 
 
+class LLMInvalidOutput(LLMError):
+    """The provider answered, but not in the expected format."""
+
+    retryable = False
+    message = (
+        "L'IA a produit une réponse inutilisable. Réessaie dans quelques instants."
+    )
+
+
 class LLMClient(ABC):
     """The only AI entry point of the application: providers are interchangeable."""
 
