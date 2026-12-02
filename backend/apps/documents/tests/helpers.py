@@ -4,9 +4,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from pypdf import PdfReader, PdfWriter
 
 from apps.core.demo.pdf import build_pdf
-
-# Django accepts an unmasked 32-char secret both in the cookie and the header.
-CSRF_SECRET = "a" * 32
+from apps.core.testing import CSRF_SECRET
 
 
 def pdf_file(name="Suites numériques.pdf"):

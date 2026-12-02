@@ -9,10 +9,10 @@ from apps.ai.llm import retry as retry_module
 from apps.ai.models import AIJob
 from apps.ai.services import run_sheet_generation
 from apps.core.models import ContentSource
+from apps.core.testing import CSRF_SECRET
 from apps.documents.models import Chunk, Document
 from apps.revision.models import RevisionSheet
 from apps.subjects.models import Subject
-from conftest import CSRF_SECRET
 
 pytestmark = pytest.mark.django_db
 

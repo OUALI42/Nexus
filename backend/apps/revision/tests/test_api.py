@@ -1,11 +1,10 @@
 import pytest
 from django.urls import reverse
 
+from apps.core.testing import CSRF_SECRET
 from apps.revision.models import RevisionSheet
 from apps.revision.serializers import MAX_CONTENT_LENGTH
 from apps.subjects.models import Subject
-
-from .conftest import CSRF_SECRET
 
 pytestmark = pytest.mark.django_db
 

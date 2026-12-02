@@ -198,9 +198,6 @@ STATIC_URL = "static/"
 # Uploaded files. Never served publicly: downloads go through an authorized endpoint (ADR-007).
 MEDIA_ROOT = BASE_DIR / "media"
 
-# Default primary key field type
-# https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
-
 # --- Session & CSRF ---
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
