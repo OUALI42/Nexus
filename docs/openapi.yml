@@ -4,6 +4,41 @@ info:
   version: 1.0.0
   description: API REST de Nexus, application de suivi scolaire avec IA.
 paths:
+  /api/v1/ai/jobs/{public_id}/:
+    get:
+      operationId: ai_jobs_retrieve
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - ai
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIJob'
+          description: ''
+  /api/v1/ai/quota/:
+    get:
+      operationId: ai_quota_retrieve
+      tags:
+      - ai
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quota'
+          description: ''
   /api/v1/auth/csrf/:
     get:
       operationId: auth_csrf_retrieve
@@ -214,6 +249,47 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/courses/{id}/file/:
+    get:
+      operationId: courses_file_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - courses
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/courses/{id}/sheet-generations/:
+    post:
+      operationId: courses_sheet_generations_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - courses
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIJob'
+          description: ''
   /api/v1/health/:
     get:
       operationId: health_retrieve
@@ -229,8 +305,366 @@ paths:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
           description: ''
+  /api/v1/lockers/:
+    get:
+      operationId: lockers_list
+      tags:
+      - lockers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Locker'
+          description: ''
+    post:
+      operationId: lockers_create
+      tags:
+      - lockers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LockerCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LockerCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LockerCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Locker'
+          description: ''
+  /api/v1/lockers/{locker_pk}/courses/:
+    get:
+      operationId: lockers_courses_list
+      parameters:
+      - in: path
+        name: locker_pk
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lockers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Course'
+          description: ''
+    post:
+      operationId: lockers_courses_create
+      parameters:
+      - in: path
+        name: locker_pk
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lockers
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CourseUploadRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+          description: ''
+  /api/v1/lockers/{locker_pk}/sheets/:
+    get:
+      operationId: lockers_sheets_list
+      parameters:
+      - in: path
+        name: locker_pk
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lockers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SheetSummary'
+          description: ''
+    post:
+      operationId: lockers_sheets_create
+      parameters:
+      - in: path
+        name: locker_pk
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lockers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SheetWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SheetWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SheetWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sheet'
+          description: ''
+  /api/v1/lockers/{id}/:
+    get:
+      operationId: lockers_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lockers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Locker'
+          description: ''
+  /api/v1/lockers/choices/:
+    get:
+      operationId: lockers_choices_retrieve
+      tags:
+      - lockers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LockerChoices'
+          description: ''
+  /api/v1/sheets/{id}/:
+    get:
+      operationId: sheets_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sheets
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sheet'
+          description: ''
+    patch:
+      operationId: sheets_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sheets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSheetWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSheetWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSheetWriteRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sheet'
+          description: ''
+    delete:
+      operationId: sheets_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sheets
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
 components:
   schemas:
+    AIJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/KindEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+        sheet_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - error
+      - finished_at
+      - id
+      - kind
+      - sheet_id
+      - status
+    Choice:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+      required:
+      - label
+      - value
+    ColorEnum:
+      enum:
+      - '#4338ca'
+      - '#1d4ed8'
+      - '#0e7490'
+      - '#0f766e'
+      - '#166534'
+      - '#b45309'
+      - '#c2410c'
+      - '#b91c1c'
+      - '#9d174d'
+      - '#be185d'
+      - '#6d28d9'
+      - '#475569'
+      type: string
+      description: |-
+        * `#4338ca` - Indigo
+        * `#1d4ed8` - Bleu
+        * `#0e7490` - Cyan
+        * `#0f766e` - Sarcelle
+        * `#166534` - Vert
+        * `#b45309` - Ambre
+        * `#c2410c` - Orange
+        * `#b91c1c` - Rouge
+        * `#9d174d` - Framboise
+        * `#be185d` - Rose
+        * `#6d28d9` - Violet
+        * `#475569` - Ardoise
+    Course:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        size_bytes:
+          type: integer
+          readOnly: true
+        analysis_status:
+          type: string
+          readOnly: true
+        analysis_error:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        file_url:
+          type: string
+          readOnly: true
+      required:
+      - analysis_error
+      - analysis_status
+      - created_at
+      - file_url
+      - id
+      - size_bytes
+      - title
+    CourseUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
     HealthResponse:
       type: object
       properties:
@@ -241,6 +675,111 @@ components:
       required:
       - database
       - status
+    IconEnum:
+      enum:
+      - folder
+      - book-open
+      - calculator
+      - sigma
+      - atom
+      - flask-conical
+      - leaf
+      - globe
+      - landmark
+      - languages
+      - pen-line
+      - trending-up
+      - scale
+      - code
+      - palette
+      - music
+      type: string
+      description: |-
+        * `folder` - Dossier
+        * `book-open` - Livre
+        * `calculator` - Calculatrice
+        * `sigma` - Sigma
+        * `atom` - Atome
+        * `flask-conical` - Fiole
+        * `leaf` - Feuille
+        * `globe` - Globe
+        * `landmark` - Monument
+        * `languages` - Langues
+        * `pen-line` - Plume
+        * `trending-up` - Courbe
+        * `scale` - Balance
+        * `code` - Code
+        * `palette` - Palette
+        * `music` - Musique
+    KindEnum:
+      enum:
+      - sheet_generation
+      - quiz_generation
+      - chat_answer
+      - document_ingestion
+      type: string
+      description: |-
+        * `sheet_generation` - Génération de fiche
+        * `quiz_generation` - Génération de QCM
+        * `chat_answer` - Réponse de l'assistant
+        * `document_ingestion` - Ingestion de document
+    Locker:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        color:
+          type: string
+          readOnly: true
+        icon:
+          allOf:
+          - $ref: '#/components/schemas/IconEnum'
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+        course_count:
+          type: integer
+          readOnly: true
+      required:
+      - color
+      - course_count
+      - icon
+      - id
+      - name
+      - position
+    LockerChoices:
+      type: object
+      properties:
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+        icons:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+      required:
+      - colors
+      - icons
+    LockerCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        color:
+          $ref: '#/components/schemas/ColorEnum'
+        icon:
+          $ref: '#/components/schemas/IconEnum'
+      required:
+      - color
+      - name
     LoginRequest:
       type: object
       properties:
@@ -255,6 +794,16 @@ components:
       required:
       - email
       - password
+    PatchedSheetWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        content:
+          type: string
+          maxLength: 100000
     PlanSummary:
       type: object
       properties:
@@ -262,8 +811,11 @@ components:
           type: string
         name:
           type: string
+        max_file_size_bytes:
+          type: integer
       required:
       - code
+      - max_file_size_bytes
       - name
     PrivacyPolicy:
       type: object
@@ -272,6 +824,22 @@ components:
           type: string
       required:
       - version
+    Quota:
+      type: object
+      properties:
+        limit:
+          type: integer
+        used:
+          type: integer
+        remaining:
+          type: integer
+        external_processing:
+          type: boolean
+      required:
+      - external_processing
+      - limit
+      - remaining
+      - used
     Register:
       type: object
       properties:
@@ -374,6 +942,95 @@ components:
       - plan
       - track
       - username
+    Sheet:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        locker_id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        content:
+          type: string
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/SourceEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - content
+      - created_at
+      - id
+      - locker_id
+      - source
+      - title
+      - updated_at
+    SheetSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - title
+      - updated_at
+    SheetWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        content:
+          type: string
+          maxLength: 100000
+      required:
+      - title
+    SourceEnum:
+      enum:
+      - manual
+      - ai
+      type: string
+      description: |-
+        * `manual` - Manuel
+        * `ai` - IA
+    StatusEnum:
+      enum:
+      - queued
+      - running
+      - succeeded
+      - failed
+      type: string
+      description: |-
+        * `queued` - En file
+        * `running` - En cours
+        * `succeeded` - Terminé
+        * `failed` - Échec
     TrackEnum:
       enum:
       - mpsi
