@@ -169,3 +169,10 @@ def test_demo_lockers_get_their_icon_and_their_revision_sheets(demo_settings):
     assert sheet.subject.name == "Mathématiques"
     assert sheet.subject.icon == "sigma"
     assert "ε &gt; 0" in sheet.content
+
+
+def test_demo_courses_are_analysed_and_ready(demo_settings):
+    run_seed()
+
+    assert Document.objects.exclude(status=Document.Status.READY).count() == 0
+    assert Document.objects.get(title="Suites numériques").chunks.count() == 1

@@ -118,3 +118,35 @@ sont exemptés par la WCAG (critère 2.5.5).
 - La fiche est un `<article>`. Son titre est le `h1`, et les `h2` et `h3` du contenu se placent dessous : la hiérarchie reste correcte.
 - Les liens d'une fiche dans la page du casier portent le titre et la date de modification : « Suites numériques : l'essentiel Modifiée le 20 novembre 2026 ».
 - Les fiches et les cours ont des icônes différentes (carnet et document), en plus de leurs titres de section.
+
+
+
+## Génération de fiches par l'IA (S9)
+
+### Bouton de génération
+
+Un bouton par cours prêt. Son nom accessible inclut le titre du cours (« Générer une fiche à partir de Suites numériques ») : avec plusieurs cours, la liste des boutons reste compréhensible au lecteur d'écran. L'icône est décorative (`aria-hidden`).
+
+### Fenêtre de confirmation
+
+- `Modal` native (`<dialog>`) : nom (« Générer une fiche avec l'IA »), description (le cours concerné), piège du focus, Échap et retour du focus sur le bouton.
+- La destination du cours (serveur de Nexus ou prestataire) et le quota restant sont écrits en toutes lettres avant tout envoi.
+- Le bouton « Générer la fiche » reste désactivé tant que ces informations ne sont pas chargées, et quand le quota est épuisé. Le message explique pourquoi.
+
+### Progression et résultat
+
+- La génération en cours est annoncée par une région `role="status"`, présente dès que le job existe, pour que l'annonce soit lue.
+- Le texte précise que la fenêtre peut être fermée : la génération continue, et un toast annonce la fiche prête.
+- Les erreurs (quota, quota impossible à vérifier, échec de la génération) sont des `role="alert"`, rédigées pour l'élève, sans détail technique.
+
+### Cours en échec
+
+La raison de l'échec (« Ce PDF semble être une image scannée… ») est écrite sous le cours : l'état n'est jamais porté par la seule couleur ou par une icône.
+
+### Fiche générée
+
+Un bandeau en texte (« Générée par l'IA à partir de tes cours : vérifie son contenu. ») distingue une fiche générée d'une fiche écrite à la main.
+
+### Tests automatiques
+
+`GenerateSheetButton.test.tsx` : 8 tests, dont un audit axe avec la fenêtre ouverte, le bouton désactivé quand le quota est épuisé ou impossible à vérifier, et l'annonce des erreurs. `PrivacyPolicyPage.test.tsx` vérifie la section sur l'IA. Recette manuelle : clavier seul, mode sombre, largeur de 320 px et zoom à 200 %.

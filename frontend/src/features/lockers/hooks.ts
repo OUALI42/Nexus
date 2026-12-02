@@ -50,10 +50,18 @@ export function useCreateLocker() {
   });
 }
 
+const COURSE_POLL_INTERVAL_MS = 3000;
+const ANALYSING = new Set(["pending", "processing"]);
+
 export function useCourses(lockerId: number) {
   return useQuery({
     queryKey: lockerKeys.courses(lockerId),
     queryFn: ({ signal }) => fetchCourses(lockerId, signal),
+    // Refreshes while a course is being analysed, then stops on its own.
+    refetchInterval: (query) =>
+      query.state.data?.some((course) => ANALYSING.has(course.analysisStatus))
+        ? COURSE_POLL_INTERVAL_MS
+        : false,
   });
 }
 

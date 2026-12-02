@@ -198,9 +198,6 @@ STATIC_URL = "static/"
 # Uploaded files. Never served publicly: downloads go through an authorized endpoint (ADR-007).
 MEDIA_ROOT = BASE_DIR / "media"
 
-# Default primary key field type
-# https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
-
 # --- Session & CSRF ---
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
@@ -227,7 +224,7 @@ SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 
 # --- Privacy policy ---
 # Bump this value when the policy changes: users must accept the new version.
-PRIVACY_POLICY_VERSION = "2026-11"
+PRIVACY_POLICY_VERSION = "2026-12"
 
 # --- Email verification ---
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
@@ -266,3 +263,49 @@ DEMO_ACCOUNT_PASSWORD = env("DEMO_ACCOUNT_PASSWORD", default="")
 
 # Fallback upload limit for accounts without a subscription (e.g. the S1 admin).
 DEFAULT_MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+# Same idea for AI sheets: accounts without a subscription get the lowest limit.
+DEFAULT_DAILY_SHEET_GENERATIONS = 3
+
+
+# --- Celery (background tasks) -------------------------------------------
+# Database 1: the cache and the sessions already use database 0.
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://redis:6379/1")
+# Results are stored in our own models (AIJob, Document), not by Celery.
+CELERY_TASK_IGNORE_RESULT = True
+# JSON only: pickle would let a forged message run arbitrary code.
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+# A task is acknowledged only once finished: if the worker dies, it runs again.
+CELERY_TASK_ACKS_LATE = True
+# Long tasks: each worker process takes one task at a time.
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+# A stuck task is stopped (soft limit first, to let it record the failure).
+CELERY_TASK_SOFT_TIME_LIMIT = 240
+CELERY_TASK_TIME_LIMIT = 300
+CELERY_TIMEZONE = TIME_ZONE
+
+# AI sheet generation on a local CPU model takes minutes: it gets its own,
+# longer limits. Other tasks keep the global ones above.
+SHEET_GENERATION_SOFT_TIME_LIMIT = env.int(
+    "SHEET_GENERATION_SOFT_TIME_LIMIT", default=540
+)
+SHEET_GENERATION_TIME_LIMIT = env.int("SHEET_GENERATION_TIME_LIMIT", default=600)
+
+# --- LLM ------------------------------------------------------------------
+# "fake" by default: a missing setting never triggers a paid call.
+LLM_PROVIDER = env("LLM_PROVIDER", default="fake")
+LLM_TIMEOUT_SECONDS = 60
+MISTRAL_API_KEY = env("MISTRAL_API_KEY", default="")
+MISTRAL_API_URL = "https://api.mistral.ai/v1/chat/completions"
+# "latest" aliases move over time: pin an exact version before production.
+MISTRAL_MODEL = env("MISTRAL_MODEL", default="mistral-small-latest")
+
+# Token caps per request: depend on the provider (a local CPU model is much slower).
+LLM_MAX_INPUT_TOKENS = env.int("LLM_MAX_INPUT_TOKENS", default=12_000)
+LLM_MAX_OUTPUT_TOKENS = env.int("LLM_MAX_OUTPUT_TOKENS", default=2_000)
+
+# Local LLM served by Ollama (free, data never leaves the machine).
+OLLAMA_URL = env("OLLAMA_URL", default="http://host.docker.internal:11434")
+OLLAMA_MODEL = env("OLLAMA_MODEL", default="qwen2.5:3b")
+OLLAMA_NUM_CTX = env.int("OLLAMA_NUM_CTX", default=8192)
+OLLAMA_TIMEOUT_SECONDS = env.int("OLLAMA_TIMEOUT_SECONDS", default=300)

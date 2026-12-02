@@ -286,7 +286,7 @@ La filière, présente ici en S1 sous forme de texte libre, a été déplacée d
 - L'`id` du chunk sert d'identifiant au point Qdrant : on peut ainsi citer les sources d'une réponse et reconstruire l'index vectoriel.
 
 ### `revision_sheet` + `revision_sheet_documents` (M2M)
-- `content` en Markdown (LONGTEXT).
+- `content` en HTML nettoyé (LONGTEXT), voir les évolutions S8.
 - `source` ∈ `manual`, `ai`.
 
 ### `quizzes_*`
@@ -434,3 +434,47 @@ Seule exception : `RevisionSheet.objects.filter(...).update(content=...)` contou
 ### Données de démo
 
 Quatre fiches : Inès (Mathématiques, Physique-Chimie), Lucas (Biologie), Emma (Économie). Le casier Histoire-géographie d'Emma reste vide pour tester l'état « aucune fiche ».
+
+
+
+## Évolutions S9 — Fiches générées par l'IA
+
+### `documents_chunk`
+
+| Colonne | Changement |
+| --- | --- |
+| `page_number` | Nouvelle colonne `INT UNSIGNED NOT NULL` : numéro de la page du PDF d'où vient le texte. Prépare la citation des sources (« document + page »). |
+
+En v1, un chunk correspond à une page (ADR-030). La migration a utilisé une valeur par défaut ponctuelle (`1`), la table étant vide.
+
+### `documents_document`
+
+L'analyse remplit maintenant `status` (`processing`, puis `ready` ou `failed`), `page_count`, et `error_message` en cas d'échec. Ce dernier contient le message destiné à l'élève, exposé par l'API sous le nom `analysis_error`. L'analyse est idempotente : un document déjà `ready` n'est pas retraité.
+
+### `billing_plan`
+
+| Colonne | Type | Valeurs |
+| --- | --- | --- |
+| `daily_sheet_generations` | `SMALLINT UNSIGNED`, défaut `3` | Basique 3, Intermédiaire 10, Premium 30 (migration de données) |
+
+Un compte sans abonnement reçoit `DEFAULT_DAILY_SHEET_GENERATIONS` (3).
+
+### `ai_job` : utilisation pour les fiches
+
+| Colonne | Contenu |
+| --- | --- |
+| `kind` | `sheet_generation` |
+| `input` | `{"document_id": 7, "prompt": "sheet_generation@v1"}` : la référence du prompt, **jamais le texte du cours** |
+| `result` | `{"sheet_id": 12, "truncated": false, "last_page": 4}` |
+| `prompt_tokens`, `completion_tokens` | Tokens réellement consommés, renvoyés par le modèle |
+| `error` | Message lisible par l'élève |
+
+Le quota du jour compte les jobs `sheet_generation` créés depuis minuit (heure de Paris), sauf les jobs échoués sans aucun token consommé (ADR-033). Il s'appuie sur l'index `(user_id, created_at)` existant.
+
+### `revision_revisionsheet` : fiches générées
+
+Une fiche générée a `source = "ai"`, `ai_job_id` renseigné, et le cours d'origine dans la table de liaison `revision_revisionsheet_documents`. Elle passe par `RevisionSheet.save()`, donc par le nettoyage HTML, comme toute fiche. Sa création et le passage du job à `succeeded` se font dans la même transaction.
+
+### Conservation
+
+Les jobs sont conservés tant que le compte existe, et supprimés avec lui (`CASCADE` sur `user`). Une purge des jobs anciens (par exemple après 12 mois) reste à planifier avec Celery Beat ; la fiche survivrait à cette purge (`ai_job` en `SET_NULL`).

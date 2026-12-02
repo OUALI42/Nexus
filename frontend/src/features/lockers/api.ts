@@ -59,6 +59,7 @@ const courseSchema = z
     size_bytes: z.number(),
     // A plain string: a new back-end status must not break the whole list.
     analysis_status: z.string(),
+    analysis_error: z.string(),
     created_at: z.string(),
     file_url: z.string(),
   })
@@ -67,6 +68,7 @@ const courseSchema = z
     title: course.title,
     sizeBytes: course.size_bytes,
     analysisStatus: course.analysis_status,
+    analysisError: course.analysis_error,
     createdAt: course.created_at,
     fileUrl: course.file_url,
   }));

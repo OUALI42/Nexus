@@ -3,6 +3,8 @@ from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Profile
+from apps.core.testing import CSRF_SECRET
+from apps.subjects.models import Subject
 
 
 @pytest.fixture(autouse=True)
@@ -45,3 +47,23 @@ def csrf_post(api_client):
         )
 
     return post
+
+
+@pytest.fixture
+def other_user(django_user_model):
+    return django_user_model.objects.create_user(
+        email="grace@example.com", password="Str0ng-password!"
+    )
+
+
+@pytest.fixture
+def logged_client(api_client, verified_user):
+    """Logged in as verified_user, with a CSRF token for writes."""
+    api_client.force_login(verified_user)
+    api_client.cookies["csrftoken"] = CSRF_SECRET
+    return api_client
+
+
+@pytest.fixture
+def locker(verified_user):
+    return Subject.objects.create(owner=verified_user, name="Maths", color="#4338ca")

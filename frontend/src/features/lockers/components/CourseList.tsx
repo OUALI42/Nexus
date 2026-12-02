@@ -2,6 +2,7 @@ import { Download, ExternalLink, FileText } from "lucide-react";
 
 import type { Course } from "../api";
 import { analysisStatusLabel, dateLabel, fileSizeLabel } from "../format";
+import { GenerateSheetButton } from "@/features/ai/components/GenerateSheetButton";
 
 const ACTION_LINK =
   "inline-flex min-h-tap items-center gap-1 px-3 font-semibold";
@@ -23,10 +24,16 @@ export function CourseList({ courses }: { courses: Course[] }) {
                 {dateLabel(course.createdAt)}
               </span>
               <span>{analysisStatusLabel(course.analysisStatus)}</span>
+              {course.analysisStatus === "failed" && course.analysisError && (
+                <span className="text-danger">{course.analysisError}</span>
+              )}
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
+            {course.analysisStatus === "ready" && (
+              <GenerateSheetButton course={course} />
+            )}
             <a
               href={course.fileUrl}
               target="_blank"

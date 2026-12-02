@@ -1,6 +1,6 @@
 import "../sheet-content.css";
 
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -98,6 +98,12 @@ function SheetView({ sheet }: { sheet: Sheet }) {
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold break-words">{sheet.title}</h1>
         <p>Modifiée le {dateLabel(sheet.updatedAt)}</p>
+        {sheet.source === "ai" && (
+          <p className="inline-flex items-center gap-2 font-semibold">
+            <Sparkles aria-hidden="true" className="size-5" />
+            Générée par l'IA à partir de tes cours : vérifie son contenu.
+          </p>
+        )}
         <div className="flex flex-wrap gap-3">
           <Link
             to={sheetPaths.edit(sheet.id)}
