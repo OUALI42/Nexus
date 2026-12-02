@@ -73,10 +73,39 @@ export function PrivacyPolicyPage() {
 
         <Section title="Qui reçoit tes données ?">
           <p>
-            Pour générer tes fiches et tes QCM, le contenu de tes documents est
-            envoyé à Mistral AI, un fournisseur d'intelligence artificielle dont
-            les serveurs sont situés dans l'Union européenne. Nexus est hébergé
-            en Union européenne par [hébergeur].
+            Personne en dehors de Nexus. Le modèle d'intelligence artificielle
+            qui génère tes fiches est installé sur nos propres serveurs : le
+            contenu de tes cours n'est envoyé à aucun service extérieur. Nexus
+            est hébergé en Union européenne par [hébergeur].
+          </p>
+          <p>
+            Si nous passons un jour à un prestataire d'intelligence artificielle
+            (par exemple Mistral AI, dont les serveurs sont situés dans l'Union
+            européenne), cette politique sera mise à jour et la fenêtre de
+            génération te l'indiquera avant chaque envoi.
+          </p>
+        </Section>
+
+        <Section title="Fiches générées par l'IA">
+          <p>
+            Quand tu demandes une fiche, le texte du cours choisi est transmis
+            au modèle d'intelligence artificielle, qui rédige la fiche.
+          </p>
+          <ul>
+            <li>
+              La fiche générée est rangée dans ton casier : tu peux la modifier
+              ou la supprimer.
+            </li>
+            <li>
+              Un suivi technique de chaque demande (date, état, cours concerné,
+              taille de la demande) est conservé pour appliquer ta limite
+              quotidienne de générations.
+            </li>
+            <li>Tes cours ne servent pas à entraîner le modèle.</li>
+          </ul>
+          <p>
+            Une fiche générée peut contenir des erreurs ou des oublis :
+            vérifie-la toujours avec ton cours.
           </p>
         </Section>
 

@@ -227,7 +227,7 @@ SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 
 # --- Privacy policy ---
 # Bump this value when the policy changes: users must accept the new version.
-PRIVACY_POLICY_VERSION = "2026-11"
+PRIVACY_POLICY_VERSION = "2026-12"
 
 # --- Email verification ---
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
