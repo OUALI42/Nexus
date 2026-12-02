@@ -57,6 +57,8 @@ Paramètres : `?page=` et `?page_size=` (20 par défaut, 100 au maximum).
 | 404  | `not_found`              | Ressource inexistante ou d'un autre utilisateur        |
 | 405  | `method_not_allowed`     |                                                        |
 | 409  | `conflict`               | Doublon (ex. même fichier déjà déposé)                 |
+| 409  | `course_not_ready`       | Cours pas encore analysé, ou analyse en échec (S9)     |
+| 429  | `ai_quota_exceeded`      | Quota quotidien de fiches générées atteint (S9)        |
 | 413  | `file_too_large`         | Fichier au-delà de la limite de l'offre                |
 | 415  | `unsupported_media_type` | Type de fichier refusé                                 |
 | 429  | `throttled`              | Trop de requêtes (`details.retry_after`)               |
@@ -578,3 +580,84 @@ Tout autre champ (`owner`, `subject`, `source`…) est ignoré. Le contenu est *
 ### Limite connue
 
 Si la même fiche est modifiée dans deux onglets, le dernier enregistrement écrase l'autre sans avertissement. Une protection par version (`updated_at` renvoyé et vérifié) est possible dans une version suivante.
+
+
+
+## Génération de fiches par l'IA (S9)
+
+Toutes les routes de cette section exigent une session (`403 not_authenticated` sinon). La requête `POST` exige aussi l'en-tête `X-CSRFToken`. Le cours ou le job d'un autre élève répond `404`, comme une ressource inexistante (ADR-009).
+
+Ces routes remplacent celles prévues en S1 (`POST /sheets/generate/`, `GET /ai-jobs/{id}/`) : la génération part d'un cours, et les jobs sont exposés sous `/ai/jobs/`.
+
+### Lancer la génération d'une fiche
+
+`POST /api/v1/courses/<id>/sheet-generations/`, sans corps.
+
+Contrôles, dans l'ordre :
+
+1. Le cours appartient à l'élève (`404` sinon).
+2. Le cours est analysé (`analysis_status = "ready"`), sinon `409 course_not_ready`.
+3. Le quota du jour n'est pas atteint, sinon `429 ai_quota_exceeded`.
+4. Le job est créé, puis la tâche est mise en file après la validation de la transaction.
+
+Réponse `202` : l'objet « job ».
+
+```json
+{
+  "id": "3f0c2b9e-8d1a-4c57-9a43-2f1e6b7d0c11",
+  "kind": "sheet_generation",
+  "status": "queued",
+  "error": "",
+  "sheet_id": null,
+  "created_at": "2026-12-01T18:29:35Z",
+  "finished_at": null
+}
+```
+
+| Code | Cas |
+| --- | --- |
+| `202` | Job créé et mis en file |
+| `404` | Cours inexistant ou appartenant à un autre élève |
+| `409` | `course_not_ready` : cours en attente, en cours d'analyse ou en échec |
+| `429` | `ai_quota_exceeded` : « Tu as atteint ta limite de 3 fiches générées par jour. » |
+
+### Suivre un job
+
+`GET /api/v1/ai/jobs/<uuid>/`
+
+| Champ | Description |
+| --- | --- |
+| `id` | Identifiant public (UUID), jamais l'identifiant séquentiel |
+| `kind` | `sheet_generation` |
+| `status` | `queued`, `running`, `succeeded` ou `failed` |
+| `error` | Message lisible par l'élève si `failed`, vide sinon |
+| `sheet_id` | Identifiant de la fiche créée si `succeeded`, `null` sinon |
+| `created_at`, `finished_at` | Dates de création et de fin (`null` tant que le job n'est pas terminé) |
+
+Le front interroge cette route toutes les 2 s jusqu'à `succeeded` ou `failed`. Exemple d'erreur : « Le service d'IA est momentanément indisponible. Réessaie plus tard. » Aucun détail technique n'est exposé.
+
+| Code | Cas |
+| --- | --- |
+| `200` | L'objet « job » |
+| `404` | Job inexistant ou appartenant à un autre élève |
+
+### Quota de génération
+
+`GET /api/v1/ai/quota/`
+
+```json
+{ "limit": 3, "used": 1, "remaining": 2, "external_processing": false }
+```
+
+| Champ | Description |
+| --- | --- |
+| `limit` | Générations autorisées par jour, selon l'offre |
+| `used` | Générations du jour (depuis minuit, heure de Paris), hors échecs survenus avant l'appel au modèle |
+| `remaining` | `limit - used`, jamais négatif |
+| `external_processing` | `true` si le cours est envoyé à un prestataire extérieur (Mistral), `false` avec le modèle local (ADR-034) |
+
+### Cours : raison d'un échec d'analyse
+
+L'objet « cours » (`GET /api/v1/lockers/<id>/courses/`) contient maintenant `analysis_error` : vide, sauf si `analysis_status = "failed"`. Il contient alors un message destiné à l'élève, par exemple « Ce PDF semble être une image scannée : le texte ne peut pas être lu. » Les autres cas sont un PDF protégé par mot de passe, un fichier corrompu, ou un document de plus de 500 pages.
+
+La fiche produite est une fiche ordinaire (`GET /api/v1/sheets/<id>/`), avec `source: "ai"`. Elle se modifie et se supprime comme une fiche écrite à la main.

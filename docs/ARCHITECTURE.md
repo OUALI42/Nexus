@@ -14,7 +14,7 @@ flowchart LR
     W --> DB
     W --> Q[(Qdrant)]
     W --> FS
-    W -->|HTTPS| AI[API Mistral]
+    W -->|HTTP| AI[Modèle d'IA : Ollama local ou API Mistral]
     B --> Q
 ```
 
@@ -224,3 +224,71 @@ Routes : `lockers/<id>/sheets/` dans `apps/subjects/urls.py` (espace de noms `lo
 | `/fiches/:sheetId/modifier` | Modification |
 
 Dans les tests, `src/test/setup.ts` remplace les mesures de mise en page dont ProseMirror a besoin et que jsdom ne calcule pas (`getClientRects`, `elementFromPoint`).
+
+
+
+## Fiches générées par l'IA (S9)
+
+### Déroulement
+
+```mermaid
+sequenceDiagram
+    participant F as Front
+    participant B as Backend
+    participant R as Redis
+    participant W as Worker
+    participant O as Ollama (hôte)
+    F->>B: POST /lockers/<id>/courses/ (PDF)
+    B->>R: ingest_document_task (après COMMIT)
+    R->>W: tâche
+    W->>W: extraction pypdf, chunks par page
+    F->>B: GET /lockers/<id>/courses/ (toutes les 3 s)
+    F->>B: POST /courses/<id>/sheet-generations/
+    B->>B: cours prêt ? quota (verrou de ligne)
+    B-->>F: 202 job
+    B->>R: generate_sheet_task (après COMMIT)
+    R->>W: tâche
+    W->>O: POST /api/chat (JSON, num_ctx 8192)
+    O-->>W: fiche en JSON
+    W->>W: validation, HTML échappé, RevisionSheet
+    F->>B: GET /ai/jobs/<uuid>/ (toutes les 2 s)
+    B-->>F: succeeded + sheet_id
+```
+
+### Services
+
+| Service | Rôle |
+| --- | --- |
+| `worker` | `celery -A config worker --concurrency=2`, même image que `backend`, même `.env` |
+| Ollama | Installé sur la machine hôte (pas dans Docker), joint par `http://host.docker.internal:11434` |
+
+### Back : application `ai`
+
+| Fichier | Rôle |
+| --- | --- |
+| `llm/base.py` | `LLMRequest`, `LLMResponse`, `LLMClient`, erreurs typées |
+| `llm/ollama.py`, `llm/mistral.py`, `llm/fake.py` | Les trois fournisseurs |
+| `llm/retry.py` | `complete_with_retry` : 3 tentatives, attente croissante, `Retry-After` |
+| `llm/__init__.py` | `get_llm_client()`, `is_external_provider()` |
+| `prompts/` | Prompts versionnés (`sheet_generation/v1.md`), `load_prompt`, `current_prompt` |
+| `sheet_generation.py` | Construction de la requête (pages entières, délimiteur aléatoire), validation du JSON, rendu HTML échappé |
+| `tokens.py` | Estimation des tokens (4 caractères par token) |
+| `quotas.py` | Limite du jour, réservation sous verrou |
+| `services.py` | `run_sheet_generation` : appel au modèle, création de la fiche, échecs lisibles |
+| `tasks.py` | `generate_sheet_task` (limites 540 s / 600 s) |
+| `views.py` | Lancement, suivi d'un job, quota |
+| `management/commands/llm_ping.py` | Vérifie la connexion au fournisseur configuré |
+
+Côté `documents` : `extraction.py` (lecture des PDF et messages d'échec), `ingest_document` dans `services.py`, et `ingest_document_task` dans `tasks.py`.
+
+Routes : `courses/<id>/sheet-generations/` dans `apps/documents/urls.py`, et `ai/` dans `config/api_urls.py` vers `apps/ai/urls.py` (espace de noms `ai`).
+
+### Front : `features/ai/`
+
+| Élément | Rôle |
+| --- | --- |
+| `api.ts` | Schémas zod du job et du quota (snake_case → camelCase) |
+| `hooks.ts` | `useSheetQuota`, `useStartSheetGeneration`, `useAIJob` (polling toutes les 2 s jusqu'à la fin) |
+| `components/GenerateSheetButton.tsx` | Bouton par cours prêt, fenêtre de confirmation, progression, erreurs |
+
+Dans `features/lockers/`, `useCourses` se rafraîchit toutes les 3 s tant qu'un cours est en attente ou en cours d'analyse, et `CourseList` affiche la raison d'un échec.

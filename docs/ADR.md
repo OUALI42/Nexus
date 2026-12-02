@@ -87,6 +87,7 @@ Chaque traitement IA crée une ligne `AIJob`. L'API répond **`202 Accepted`** a
 ---
 
 ## ADR-005 — Fournisseur IA : Mistral, derrière une couche d'abstraction
+**Statut :** accepté, modifié par l'ADR-031 (modèle local pour la démonstration, Mistral conservé pour la production).
 
 **Contexte.** Les données traitées sont des cours et des bulletins d'étudiants. Le projet s'inscrit dans une démarche de numérique responsable et de RGPD, avec un budget étudiant.
 
@@ -678,3 +679,211 @@ Le modèle de la S1 permettait une fiche sans casier (`subject` facultatif, `SET
 ### Alternative écartée
 
 - **Sauvegarde automatique** : confortable, mais elle demande de gérer les conflits, les requêtes en série et l'état « en cours d'enregistrement ». À envisager dans une version suivante.
+
+
+---
+
+## ADR-029 — Mise en œuvre des tâches de fond
+
+- **Date** : 02/12/2026
+- **Statut** : Acceptée — précise l'ADR-003
+- **Story** : S9
+
+### Contexte
+
+L'ADR-003 a choisi Celery et Redis. La S9 lance les deux premiers traitements longs : l'analyse d'un PDF (quelques secondes) et la génération d'une fiche par l'IA (jusqu'à plusieurs minutes sur un modèle local). Une tâche ne doit jamais tourner avant que ses données soient en base, ni rester bloquée indéfiniment.
+
+### Décision
+
+- **Broker** : Redis, base 1 (la base 0 sert déjà au cache et aux sessions). Les résultats ne sont pas stockés par Celery (`CELERY_TASK_IGNORE_RESULT`) : l'état vit dans nos modèles (`Document.status`, `AIJob`).
+- **Sérialisation JSON uniquement** : `pickle` permettrait à un message forgé d'exécuter du code.
+- **Fiabilité** : `acks_late` (une tâche interrompue par l'arrêt du worker est relancée) et `prefetch_multiplier = 1` (un processus ne réserve qu'une tâche à la fois).
+- **Limites de temps** : 240 s (soft) / 300 s (hard) pour toutes les tâches ; la génération de fiches a ses propres limites, 540 s / 600 s, réglables par variables d'environnement. La limite soft lève `SoftTimeLimitExceeded`, que le service attrape pour enregistrer un échec lisible.
+- **Mise en file après la transaction** : `transaction.on_commit(lambda: task.delay(id))`. Le worker trouve toujours la ligne qu'il doit traiter.
+- **Tâches idempotentes** : un cours déjà analysé ou un job déjà terminé n'est pas retraité.
+- **Suivi par polling** : l'API répond `202` avec le job ; le front interroge `GET /api/v1/ai/jobs/<uuid>/` toutes les 2 s jusqu'à la fin (TanStack Query, `refetchInterval`). La liste des cours est rafraîchie toutes les 3 s tant qu'un cours est en cours d'analyse.
+- **Tests** : `CELERY_TASK_ALWAYS_EAGER` ; les tests de mise en file utilisent `django_capture_on_commit_callbacks`.
+
+### Conséquences
+
+- Nouveau service `worker` dans Docker Compose (`--concurrency=2`). Il ne recharge pas le code à chaud : `docker compose restart worker` après une modification.
+- Deux générations simultanées se partagent le processeur et durent chacune deux fois plus longtemps. Une file dédiée à l'IA, avec un seul processus, sera nécessaire si plusieurs élèves génèrent en même temps.
+- Celery Beat n'est pas encore en place : les purges (sessions, journaux d'axes, jetons, anciens jobs) restent à planifier.
+
+### Alternatives écartées
+
+- **Traitement dans la requête HTTP** : une génération de plusieurs minutes dépasserait les timeouts et bloquerait un processus web.
+- **WebSockets (Channels)** pour le suivi : plus réactif, mais un serveur ASGI et une couche de messages en plus. Le polling toutes les 2 s suffit pour un traitement qui dure de 30 s à quelques minutes.
+
+---
+
+## ADR-030 — Extraction du texte des PDF, page par page
+
+- **Date** : 02/12/2026
+- **Statut** : Acceptée
+- **Story** : S9
+
+### Contexte
+
+Pour générer une fiche, puis plus tard citer ses sources (« document + page »), il faut le texte de chaque page. Les élèves déposeront aussi des PDF inexploitables : scans sans texte, fichiers protégés, fichiers abîmés. Chacun doit aboutir à un message compréhensible, jamais à une erreur technique.
+
+### Décision
+
+- **pypdf** (avec l'extra `crypto`) extrait le texte page par page. Chaque page devient un `Chunk` avec son `page_number`.
+- **PDF protégé** : on tente d'abord le mot de passe vide (cas fréquent des PDF « protégés » seulement contre l'impression) ; sinon, échec « protégé par mot de passe ».
+- **PDF scanné** : si la moyenne est inférieure à 20 caractères par page, le PDF est considéré comme une image. Un seuil global aurait rejeté les cours courts d'une seule page.
+- **Plafond** : 500 pages maximum.
+- **Toute autre erreur de lecture** devient « fichier corrompu ». `SoftTimeLimitExceeded` est relancée pour que la limite de temps reste efficace.
+- Les messages sont en français, définis dans `apps/documents/extraction.py`, et exposés à l'élève par le champ `analysis_error` du cours.
+
+### Conséquences
+
+- Pas d'OCR : un cours scanné ne peut pas être utilisé en v1. L'élève le sait immédiatement.
+- Le découpage par page sert aussi de découpage pour l'IA : c'est simple et suffisant pour une fiche, mais trop grossier pour la recherche de passages (RAG), qui demandera un découpage plus fin avec embeddings (ADR-004).
+- Les données de démo passent par la même fonction d'analyse, appelée directement sans Celery.
+
+### Alternatives écartées
+
+- **pdfplumber / PyMuPDF** : meilleure extraction des tableaux et de la mise en page, mais plus lourds (PyMuPDF est sous licence AGPL).
+- **OCR (Tesseract)** : dépendance système lourde, lent, et peu fiable sur les formules mathématiques. À envisager dans une story dédiée.
+
+---
+
+## ADR-031 — Modèle d'IA local (Ollama) derrière une interface interchangeable
+
+- **Date** : 02/12/2026
+- **Statut** : Acceptée — modifie l'ADR-005
+- **Story** : S9
+
+### Contexte
+
+L'ADR-005 prévoyait l'API de Mistral. À l'essai, l'offre gratuite de La Plateforme répond `402 Payment Required` : il faut activer la facturation à l'usage. Le projet est présenté à un jury et doit fonctionner **sans aucun coût**. Le choix du fournisseur ne doit pas pour autant être figé dans le code.
+
+### Décision
+
+- **Interface `LLMClient`** (`apps/ai/llm/`) avec une seule méthode, `complete(LLMRequest) -> LLMResponse`. Trois implémentations :
+  - `OllamaClient` : modèle local, utilisé pour la démonstration ;
+  - `MistralClient` : API Mistral, prête pour une mise en production ;
+  - `FakeLLMClient` : réponses fixes, pour les tests et par défaut.
+- **Choix du fournisseur** par `LLM_PROVIDER` (`fake` par défaut : une configuration oubliée ne déclenche jamais d'appel réel). `get_llm_client()` est le seul endroit qui connaît les fournisseurs.
+- **Modèle local : `qwen2.5:3b`**, servi par Ollama installé sur la machine hôte, joint depuis Docker par `host.docker.internal:11434`. Choisi après un essai sur la machine de développement (i5-1235U, 16 Go, sans GPU utilisable) :
+
+| Mesure | qwen2.5:3b | mistral 7B |
+| --- | --- | --- |
+| Lecture du prompt | 44 tokens/s | 20 tokens/s |
+| Génération | 11,4 tokens/s | 5,1 tokens/s |
+| Chargement à froid | 6 s | 31 s |
+| Format JSON demandé | Respecté | Non respecté |
+| Exactitude | Aucune invention | Trois erreurs mathématiques |
+
+- **Réglages locaux** : `num_ctx = 8192` (le contexte par défaut d'Ollama tronque les longs prompts sans prévenir), timeout de 300 s, `format: "json"`, température 0,2.
+- **Erreurs typées** : `LLMTimeout`, `LLMRateLimited`, `LLMUnavailable` (réessayables), `LLMRejected`, `LLMInvalidOutput` (définitives). Jusqu'à 3 tentatives, avec attente de 1 s puis 2 s plus un aléa, et respect de `Retry-After`.
+- **Journaux** : statut HTTP, durée et modèle uniquement. Jamais le prompt, la réponse ou la clé.
+
+### Conséquences
+
+- Coût nul, et **le contenu des cours ne quitte pas le serveur**.
+- Une fiche prend environ 50 s pour un cours court et quelques minutes pour un cours long, d'où les limites de temps spécifiques (ADR-029) et les plafonds de tokens (ADR-033).
+- Un modèle de 3 milliards de paramètres se trompe plus qu'un grand modèle : la fiche affiche « Générée par l'IA à partir de tes cours : vérifie son contenu ».
+- Passer à Mistral demande seulement `LLM_PROVIDER=mistral`, une clé API et des plafonds plus élevés. La fenêtre de génération et la politique de confidentialité doivent alors l'annoncer (ADR-034).
+
+### Alternatives écartées
+
+- **Mistral avec facturation à l'usage** : meilleure qualité, mais une carte bancaire et un coût, même faible, pour un projet d'examen.
+- **mistral 7B en local** : deux fois plus lent, ne respecte pas le format, et a inventé des erreurs pendant l'essai.
+- **Ollama dans un conteneur Docker** : sans GPU, aucun gain, et une image de plusieurs gigaoctets de plus à démarrer.
+
+---
+
+## ADR-032 — Prompts versionnés et défense contre l'injection de consignes
+
+- **Date** : 02/12/2026
+- **Statut** : Acceptée
+- **Story** : S9
+
+### Contexte
+
+Le texte d'un cours est fourni par l'élève, ou copié d'une source inconnue. Il peut contenir des phrases écrites pour détourner le modèle (« Ignore les instructions précédentes… »). Aucune protection n'est absolue contre l'injection de consignes : il faut empiler plusieurs défenses, et surtout limiter ce qu'une injection réussie pourrait produire.
+
+### Décision
+
+- **Prompts versionnés en fichiers** : `apps/ai/prompts/sheet_generation/v1.md`. Une version publiée n'est jamais modifiée : une amélioration crée `v2`. `CURRENT_VERSIONS` désigne la version active, et l'identifiant (`sheet_generation@v1`) est enregistré dans `AIJob.input`.
+- **Défense en profondeur** :
+  1. les consignes sont dans le message `system`, le cours seul dans le message `user` ;
+  2. le cours est encadré par une balise au nom aléatoire tiré à chaque requête (`<cours-3f9a…>`), impossible à deviner pour refermer le bloc ;
+  3. toute balise `<cours` présente dans le texte est neutralisée avant l'envoi ;
+  4. la consigne dit explicitement que le cours est une donnée, jamais une instruction ;
+  5. la réponse doit être un JSON strict, validé par des serializers DRF (titre de 80 caractères maximum, 1 à 10 points clés, 0 à 10 définitions, 0 à 5 exemples, longueurs bornées) : toute autre forme est refusée ;
+  6. le HTML de la fiche est construit par notre code, avec chaque valeur échappée (`html.escape`), puis nettoyé par `nh3` à l'enregistrement (ADR-026).
+
+### Conséquences
+
+- Même si le modèle obéissait à une consigne cachée, il ne pourrait produire qu'une fiche au format attendu, sans HTML ni script, rangée dans le casier de l'élève qui l'a demandée. Il n'a accès à aucun outil ni aux données d'un autre élève.
+- La recette manuelle a utilisé un PDF piégé (fausse fin de balise, `<script>`, demande de révéler le prompt) : la fiche produite portait sur le vrai cours.
+- Changer de prompt ne nécessite aucune migration, et chaque fiche garde la trace de la version qui l'a produite.
+
+### Alternatives écartées
+
+- **Prompts dans le code Python** : historique moins lisible, et tentation de modifier une version déjà utilisée.
+- **Filtrer les phrases suspectes** dans le cours : liste noire facile à contourner, et risque d'abîmer un vrai cours.
+
+---
+
+## ADR-033 — Plafond de tokens et quota quotidien de fiches
+
+- **Date** : 02/12/2026
+- **Statut** : Acceptée — précise l'ADR-008
+- **Story** : S9
+
+### Contexte
+
+Chaque génération consomme du temps de calcul (modèle local) ou de l'argent (fournisseur). La story demande un plafond par requête, un quota quotidien par utilisateur et une gestion des erreurs du fournisseur. L'ADR-008 prévoyait des crédits mensuels : ils restent la cible, mais un compteur quotidien simple suffit pour la première fonctionnalité d'IA.
+
+### Décision
+
+- **Plafond par requête**, selon le fournisseur (`LLM_MAX_INPUT_TOKENS`, `LLM_MAX_OUTPUT_TOKENS`) : 3 000 / 1 200 tokens pour le modèle local, 12 000 / 2 000 par défaut. Les tokens sont estimés à 4 caractères par token.
+- **Cours trop long** : seules des pages entières sont gardées, jusqu'au plafond. La fiche indique que seul le début du cours a été utilisé (`truncated`, `last_page` dans `AIJob.result`).
+- **Quota quotidien par offre** : `Plan.daily_sheet_generations` (Basique 3, Intermédiaire 10, Premium 30 ; 3 pour un compte sans offre). La journée commence à minuit, heure de Paris.
+- **Réservation sous verrou** : le contrôle du quota et la création du job se font dans une transaction, avec `select_for_update` sur la ligne de l'utilisateur. Deux clics simultanés ne peuvent pas dépasser le quota.
+- **Échecs non décomptés** : un job échoué **avant** d'avoir consommé des tokens (cours introuvable, fournisseur indisponible) ne compte pas. Un échec après la réponse du modèle compte, puisque le calcul a eu lieu.
+- **Codes d'erreur** : `429 ai_quota_exceeded` (quota atteint), `409 course_not_ready` (cours pas encore analysé ou en échec).
+
+### Conséquences
+
+- L'élève voit son quota restant avant de lancer une génération, et le bouton est désactivé à 0.
+- Le verrou concurrent est garanti par conception (verrou de ligne InnoDB). Il n'est pas couvert par un test automatique, qui demanderait deux connexions réelles à MySQL.
+- L'ADR-008 prévoyait `403 quota_exceeded` : le code `429` a été retenu pour l'IA, plus juste pour une limite de fréquence. Les crédits mensuels restent à construire lorsque les QCM et l'assistant consommeront aussi l'IA.
+
+### Alternatives écartées
+
+- **Compteur dans une table dédiée** : risque de désynchronisation, alors que `AIJob` contient déjà l'information (même raisonnement que l'ADR-008).
+- **Découpage d'un cours long en plusieurs appels** : multiplierait la durée et le coût. À envisager avec le RAG.
+
+---
+
+## ADR-034 — Informer l'élève de la destination de son cours
+
+- **Date** : 02/12/2026
+- **Statut** : Acceptée
+- **Story** : S9
+
+### Contexte
+
+Le projet exige une mention claire quand un document est envoyé à l'IA (RGPD : information sur les destinataires). Avec un modèle local, le cours ne sort pas du serveur ; avec Mistral, il part chez un prestataire. Un texte écrit en dur dans le front deviendrait faux au premier changement de fournisseur.
+
+### Décision
+
+- Le backend indique la destination : `GET /api/v1/ai/quota/` renvoie `external_processing` (vrai seulement pour un fournisseur externe, liste `EXTERNAL_PROVIDERS`).
+- La fenêtre de génération affiche la phrase correspondante (« analysé par un modèle d'IA installé sur nos serveurs » ou « envoyé à Mistral AI »), avec un lien vers la politique de confidentialité.
+- Le bouton « Générer la fiche » reste désactivé tant que cette information n'est pas chargée ; si elle ne peut pas l'être, un message d'erreur s'affiche.
+- La politique de confidentialité décrit le traitement (section « Fiches générées par l'IA ») ; sa version passe à `2026-12`, ce qui demande une nouvelle acceptation.
+
+### Conséquences
+
+- L'élève ne peut jamais envoyer un cours sans avoir vu où il part.
+- La politique de confidentialité, document juridique versionné, reste à mettre à jour à la main lors d'un changement de fournisseur.
+
+### Alternatives écartées
+
+- **Texte fixe dans le front** : faux dès que `LLM_PROVIDER` change.
+- **Endpoint dédié** : un appel de plus, alors que la fenêtre charge déjà le quota.

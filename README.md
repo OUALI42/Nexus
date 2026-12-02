@@ -27,6 +27,10 @@ Points relevés pendant le développement, à traiter lors du déploiement :
 
 | Sujet              | Action                                                                                                | Origine |
 | ------------------ | ----------------------------------------------------------------------------------------------------- | ------- |
+| Fournisseur d'IA   | `LLM_PROVIDER=mistral`, clé API, version de modèle figée (pas d'alias `-latest`), plafonds de tokens relevés | S9 |
+| Politique de confidentialité | Mettre à jour la section IA et changer de version si le cours part chez un prestataire      | S9      |
+| File IA dédiée     | Une file Celery « ia » avec un seul processus si plusieurs élèves génèrent en même temps              | S9      |
+| Purges             | Ajouter les anciens `AIJob` (par exemple au-delà de 12 mois)                                          | S9      |
 | Bundle             | Charger l'éditeur TipTap à la demande (`React.lazy`) si le poids de l'application devient gênant      | S8      |
 | Listes blanches HTML | Garder identiques `apps/revision/sanitizer.py` et `features/sheets/safe-html.ts`                    | S8      |
 | Taille des envois  | `client_max_body_size` dans nginx, aligné sur la plus grande offre                                    | S7      |
@@ -36,9 +40,34 @@ Points relevés pendant le développement, à traiter lors du déploiement :
 | IP réelle          | Configurer l'IP du client derrière le proxy, pour que django-axes bloque la bonne adresse             | S5      |
 | Purges             | Tâches périodiques : journaux d'axes, sessions expirées, jetons de vérification d'e-mail              | S4, S5  |
 
-## Hors périmètre de la S7
+## Hors périmètre (S7 à S9)
 
 - Supprimer et renommer un casier ou un cours (la suppression est exigée par le RGPD).
-- Prévenir clairement l'élève quand un cours est envoyé à l'IA (story de l'analyse).
 - Barre de progression pendant l'envoi (`XMLHttpRequest`) et glisser-déposer.
+- OCR des cours scannés.
+- Découpage fin et embeddings des cours (RAG, citations « document + page ») : prévu pour les QCM et l'assistant.
+- Crédits IA mensuels (ADR-008) : seul le quota quotidien de fiches existe.
 
+## IA locale (Ollama)
+
+La génération de fiches utilise un modèle d'IA installé sur la machine, gratuit, sans envoi des cours à l'extérieur (ADR-031).
+
+```powershell
+irm https://ollama.com/install.ps1 | iex
+ollama pull qwen2.5:3b
+```
+
+Puis, dans `.env` :
+
+    LLM_PROVIDER=ollama
+    LLM_MAX_INPUT_TOKENS=3000
+    LLM_MAX_OUTPUT_TOKENS=1200
+
+Recréer les conteneurs pour qu'ils relisent `.env`, puis vérifier la connexion :
+
+    docker compose up -d
+    docker compose exec backend python manage.py llm_ping
+
+Sans Ollama, laisser `LLM_PROVIDER=fake` : les fiches générées sont alors des exemples fixes.
+
+Après une modification du code des tâches : `docker compose restart worker` (le worker ne recharge pas le code à chaud).
