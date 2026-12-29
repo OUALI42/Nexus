@@ -1,24 +1,15 @@
 import html
-import json
-import re
-import secrets
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 from rest_framework import serializers
 
+from .course_text import ENVELOPE_TOKENS, load_model_json, neutralize, new_course_tag
 from .llm import LLMInvalidOutput, LLMRequest
 from .prompts import current_prompt
 from .tokens import CHARS_PER_TOKEN, estimate_tokens
 
-# Room left for the opening/closing tags and page markers.
-ENVELOPE_TOKENS = 100
-
 TRUNCATION_NOTE = "Ce cours étant long, seules ses premières pages ont été utilisées pour cette fiche."
-
-_COURSE_TAG = re.compile(r"<(/?)cours", re.IGNORECASE)
-_CODE_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
-
 
 # --- Request -----------------------------------------------------------------
 
@@ -29,11 +20,6 @@ class SheetRequest:
     prompt_id: str
     truncated: bool
     last_page: int
-
-
-def _neutralize(text: str) -> str:
-    # A course cannot open or close a <cours...> block, whatever the identifier.
-    return _COURSE_TAG.sub(r"‹\1cours", text)
 
 
 def build_sheet_request(
@@ -53,7 +39,7 @@ def build_sheet_request(
     for number, text in pages:
         if not text.strip():
             continue
-        block = f"[Page {number}]\n{_neutralize(text)}"
+        block = f"[Page {number}]\n{neutralize(text)}"
         cost = estimate_tokens(block)
         if used + cost > budget:
             truncated = True
@@ -66,8 +52,7 @@ def build_sheet_request(
         used += cost
         last_page = number
 
-    # Random, per request: the course cannot guess it to close the block itself.
-    tag = f"cours-{secrets.token_hex(8)}"
+    tag = new_course_tag()
     course = "\n\n".join(blocks)
     user = f"Voici le cours à résumer.\n\n<{tag}>\n{course}\n</{tag}>"
 
@@ -110,11 +95,7 @@ class GeneratedSheet:
 
 def parse_sheet_output(content: str) -> GeneratedSheet:
     """The model output is untrusted: strict schema, or rejected."""
-    try:
-        # Some models wrap JSON in a Markdown code block despite the instructions.
-        data = json.loads(_CODE_FENCE.sub("", content.strip()))
-    except ValueError as exc:
-        raise LLMInvalidOutput("not valid JSON") from exc
+    data = load_model_json(content)
 
     serializer = _GeneratedSheetSerializer(data=data)
     if not serializer.is_valid():
