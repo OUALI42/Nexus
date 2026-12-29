@@ -265,6 +265,7 @@ DEMO_ACCOUNT_PASSWORD = env("DEMO_ACCOUNT_PASSWORD", default="")
 DEFAULT_MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 # Same idea for AI sheets: accounts without a subscription get the lowest limit.
 DEFAULT_DAILY_SHEET_GENERATIONS = 3
+DEFAULT_DAILY_QUIZ_GENERATIONS = 3
 
 
 # --- Celery (background tasks) -------------------------------------------
@@ -290,6 +291,16 @@ SHEET_GENERATION_SOFT_TIME_LIMIT = env.int(
     "SHEET_GENERATION_SOFT_TIME_LIMIT", default=540
 )
 SHEET_GENERATION_TIME_LIMIT = env.int("SHEET_GENERATION_TIME_LIMIT", default=600)
+
+# Quizzes (S10). The generation may call the model twice (one retry if the
+# answer is invalid), hence longer limits than the sheets.
+QUIZ_MIN_QUESTIONS = 3
+QUIZ_MAX_QUESTIONS = env.int("QUIZ_MAX_QUESTIONS", default=10)
+QUIZ_MAX_COURSES = 5
+QUIZ_GENERATION_SOFT_TIME_LIMIT = env.int(
+    "QUIZ_GENERATION_SOFT_TIME_LIMIT", default=840
+)
+QUIZ_GENERATION_TIME_LIMIT = env.int("QUIZ_GENERATION_TIME_LIMIT", default=900)
 
 # --- LLM ------------------------------------------------------------------
 # "fake" by default: a missing setting never triggers a paid call.

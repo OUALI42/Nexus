@@ -7,9 +7,9 @@ class QuotaExceeded(APIException):
     default_code = "ai_quota_exceeded"
     default_detail = "Tu as atteint ta limite de fiches générées pour aujourd'hui."
 
-    def __init__(self, limit: int):
+    def __init__(self, limit: int, what: str = "fiches générées"):
         super().__init__(
-            f"Tu as atteint ta limite de {limit} fiches générées par jour. "
+            f"Tu as atteint ta limite de {limit} {what} par jour. "
             "Elle se réinitialise à minuit."
         )
 

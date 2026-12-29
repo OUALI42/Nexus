@@ -66,14 +66,20 @@ def test_only_one_attempt_in_progress_per_student_and_quiz(quiz, verified_user):
 
 
 def test_finished_attempts_do_not_block_a_new_one(quiz, verified_user):
-    QuizAttempt.objects.create(quiz=quiz, user=verified_user, finished_at=timezone.now())
-    QuizAttempt.objects.create(quiz=quiz, user=verified_user, finished_at=timezone.now())
+    QuizAttempt.objects.create(
+        quiz=quiz, user=verified_user, finished_at=timezone.now()
+    )
+    QuizAttempt.objects.create(
+        quiz=quiz, user=verified_user, finished_at=timezone.now()
+    )
     QuizAttempt.objects.create(quiz=quiz, user=verified_user)
 
     assert QuizAttempt.objects.filter(quiz=quiz, user=verified_user).count() == 3
 
 
-def test_an_unanswered_question_is_stored_without_a_choice(quiz, question, verified_user):
+def test_an_unanswered_question_is_stored_without_a_choice(
+    quiz, question, verified_user
+):
     attempt = QuizAttempt.objects.create(quiz=quiz, user=verified_user)
 
     answer = AttemptAnswer.objects.create(attempt=attempt, question=question)

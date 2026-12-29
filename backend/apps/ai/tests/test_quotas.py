@@ -5,7 +5,10 @@ import pytest
 from apps.ai.exceptions import QuotaExceeded
 from apps.ai.models import AIJob
 from apps.ai.quotas import (
+    daily_limit,
     daily_sheet_limit,
+    generations_today,
+    reserve_generation,
     reserve_sheet_generation,
     sheet_generations_today,
     start_of_today,
@@ -81,3 +84,62 @@ def test_the_quota_blocks_once_reached(user):
     assert error.value.status_code == 429
     assert "3 fiches" in str(error.value.detail)
     assert AIJob.objects.filter(user=user).count() == 3
+
+
+@pytest.fixture
+def quiz_plan(verified_user):
+    plan = Plan.objects.create(
+        code="test-quiz",
+        name="Test QCM",
+        storage_quota_bytes=1,
+        max_file_size_bytes=1,
+        monthly_ai_credits=0,
+        daily_sheet_generations=5,
+        daily_quiz_generations=2,
+    )
+    Subscription.objects.update_or_create(user=verified_user, defaults={"plan": plan})
+    return plan
+
+
+@pytest.mark.django_db
+def test_the_quiz_limit_comes_from_the_plan(verified_user, quiz_plan):
+    assert daily_limit(verified_user, AIJob.Kind.QUIZ_GENERATION) == 2
+    assert daily_limit(verified_user, AIJob.Kind.SHEET_GENERATION) == 5
+
+
+@pytest.mark.django_db
+def test_reserving_a_quiz_records_its_courses(verified_user, quiz_plan):
+    job = reserve_generation(
+        verified_user,
+        AIJob.Kind.QUIZ_GENERATION,
+        job_input={"document_ids": [7, 9], "question_count": 5},
+    )
+
+    assert job.kind == AIJob.Kind.QUIZ_GENERATION
+    assert job.status == AIJob.Status.QUEUED
+    assert job.input == {"document_ids": [7, 9], "question_count": 5}
+
+
+@pytest.mark.django_db
+def test_quizzes_and_sheets_have_separate_quotas(verified_user, quiz_plan):
+    for _ in range(2):
+        reserve_generation(verified_user, AIJob.Kind.QUIZ_GENERATION, job_input={})
+
+    # Quiz quota used up, sheets untouched.
+    assert generations_today(verified_user, AIJob.Kind.QUIZ_GENERATION) == 2
+    assert generations_today(verified_user, AIJob.Kind.SHEET_GENERATION) == 0
+    reserve_generation(verified_user, AIJob.Kind.SHEET_GENERATION, job_input={})
+
+
+@pytest.mark.django_db
+def test_the_quiz_quota_message_talks_about_quizzes(verified_user, quiz_plan):
+    for _ in range(2):
+        reserve_generation(verified_user, AIJob.Kind.QUIZ_GENERATION, job_input={})
+
+    with pytest.raises(QuotaExceeded) as exc_info:
+        reserve_generation(verified_user, AIJob.Kind.QUIZ_GENERATION, job_input={})
+
+    assert str(exc_info.value.detail) == (
+        "Tu as atteint ta limite de 2 QCM générés par jour. "
+        "Elle se réinitialise à minuit."
+    )

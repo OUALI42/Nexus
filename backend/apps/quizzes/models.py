@@ -50,9 +50,7 @@ class Quiz(TimeStampedModel):
             ),
         ]
         constraints = [
-            models.CheckConstraint(
-                condition=~Q(title=""), name="quiz_title_not_empty"
-            ),
+            models.CheckConstraint(condition=~Q(title=""), name="quiz_title_not_empty"),
         ]
 
     def __str__(self):

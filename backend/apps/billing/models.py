@@ -16,8 +16,10 @@ class Plan(TimeStampedModel):
     storage_quota_bytes = models.PositiveBigIntegerField()
     max_file_size_bytes = models.PositiveBigIntegerField()
     monthly_ai_credits = models.PositiveIntegerField()
-    # S9: AI-generated sheets allowed per day (resets at midnight, Paris time).
+    # AI-generated sheets allowed per day (resets at midnight, Paris time).
     daily_sheet_generations = models.PositiveSmallIntegerField(default=3)
+    # AI-generated quizzes allowed per day, counted apart from the sheets.
+    daily_quiz_generations = models.PositiveSmallIntegerField(default=3)
     is_active = models.BooleanField(default=True)
 
     class Meta:
