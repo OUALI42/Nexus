@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import Case, F, Q, Value, When
 from django.utils import timezone
 
 from apps.core.models import ContentSource, TimeStampedModel
@@ -15,12 +15,9 @@ class Quiz(TimeStampedModel):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="quizzes"
     )
+    # Same rule as revision sheets (ADR-027): a quiz always lives in a locker.
     subject = models.ForeignKey(
-        "subjects.Subject",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="quizzes",
+        "subjects.Subject", on_delete=models.CASCADE, related_name="quizzes"
     )
     ai_job = models.ForeignKey(
         "ai.AIJob",
@@ -48,6 +45,14 @@ class Quiz(TimeStampedModel):
             models.Index(
                 fields=["owner", "-created_at"], name="quiz_owner_created_idx"
             ),
+            models.Index(
+                fields=["subject", "-created_at"], name="quiz_subject_created_idx"
+            ),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(title=""), name="quiz_title_not_empty"
+            ),
         ]
 
     def __str__(self):
@@ -55,15 +60,20 @@ class Quiz(TimeStampedModel):
 
 
 class Question(TimeStampedModel):
-    class Kind(models.TextChoices):
-        SINGLE = "single", "Réponse unique"
-        MULTIPLE = "multiple", "Choix multiples"
-
     quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name="questions")
     position = models.PositiveSmallIntegerField()
-    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.SINGLE)
     statement = models.TextField()
     explanation = models.TextField(blank=True)
+    # Where the question comes from, for the "see in the course" link.
+    # SET_NULL: deleting a course must not break the quizzes built from it.
+    source_document = models.ForeignKey(
+        "documents.Document",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="quiz_questions",
+    )
+    source_page = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ["quiz", "position"]
@@ -78,11 +88,10 @@ class Question(TimeStampedModel):
 
 
 class Choice(models.Model):
-    # Consistency rules (≥ 2 choices, number of correct answers by kind) span several rows:
-    # they are enforced in quizzes/services.py, not in SQL.
     question = models.ForeignKey(
         Question, on_delete=models.CASCADE, related_name="choices"
     )
+    # Set after shuffling, when the quiz is created: the right answer is not always first.
     position = models.PositiveSmallIntegerField()
     label = models.CharField(max_length=500)
     is_correct = models.BooleanField(default=False)
@@ -92,6 +101,14 @@ class Choice(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["question", "position"], name="uniq_choice_question_position"
+            ),
+            # At most one right answer per question, enforced by MySQL itself.
+            # MySQL has no partial indexes, so we index an expression instead:
+            # question_id for the right answer, NULL for the others (NULLs never clash).
+            # "At least one" spans several rows: checked in quizzes/services.py.
+            models.UniqueConstraint(
+                Case(When(is_correct=True, then=F("question"))),
+                name="uniq_correct_choice_per_question",
             ),
         ]
 
@@ -105,6 +122,7 @@ class QuizAttempt(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="quiz_attempts"
     )
     started_at = models.DateTimeField(default=timezone.now)
+    # NULL while the attempt is in progress: the student can leave and resume.
     finished_at = models.DateTimeField(null=True, blank=True)
     # Decimal so partial scoring can be added later without a migration
     score = models.DecimalField(max_digits=6, decimal_places=2, default=0)
@@ -124,6 +142,17 @@ class QuizAttempt(models.Model):
             models.CheckConstraint(
                 condition=Q(score__lte=F("max_score")), name="attempt_score_lte_max"
             ),
+            # One attempt in progress per student and quiz, so "resume" is never
+            # ambiguous. The expression is 1 while in progress, NULL once finished.
+            models.UniqueConstraint(
+                F("quiz"),
+                F("user"),
+                Case(
+                    When(finished_at__isnull=True, then=Value(1)),
+                    output_field=models.IntegerField(),
+                ),
+                name="uniq_open_attempt_per_user_quiz",
+            ),
         ]
 
     def __str__(self):
@@ -137,8 +166,14 @@ class AttemptAnswer(models.Model):
     question = models.ForeignKey(
         Question, on_delete=models.CASCADE, related_name="attempt_answers"
     )
-    selected_choices = models.ManyToManyField(
-        Choice, blank=True, related_name="attempt_answers"
+    # NULL when the student finished without answering this question.
+    # The choice must belong to the question: checked in quizzes/services.py.
+    selected_choice = models.ForeignKey(
+        Choice,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="attempt_answers",
     )
     # Frozen at submission time: history stays right even if the quiz is edited later
     points = models.DecimalField(max_digits=5, decimal_places=2, default=0)

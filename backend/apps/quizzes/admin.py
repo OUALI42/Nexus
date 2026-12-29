@@ -24,7 +24,7 @@ class QuizAdmin(admin.ModelAdmin):
 
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ["__str__", "quiz", "kind"]
+    list_display = ["__str__", "quiz", "source_document", "source_page"]
     inlines = [ChoiceInline]
 
 
