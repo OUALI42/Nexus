@@ -11,7 +11,8 @@ from apps.ai.quotas import reserve_generation
 from apps.ai.serializers import AIJobSerializer
 from apps.ai.services import QUIZ_COURSES_GONE, QUIZ_INVALID, run_quiz_generation
 from apps.core.testing import CSRF_SECRET
-from apps.documents.models import Chunk, Document
+from apps.documents.models import Document
+from apps.documents.tests.helpers import make_ready_course
 from apps.quizzes.models import Quiz
 from apps.quizzes.services import InvalidQuiz, create_generated_quiz
 from apps.subjects.models import Subject
@@ -20,29 +21,6 @@ pytestmark = pytest.mark.django_db
 
 
 # --- Helpers -----------------------------------------------------------------
-
-
-def make_course(owner, locker, title="Suites", status=Document.Status.READY):
-    course = Document.objects.create(
-        owner=owner,
-        subject=locker,
-        title=title,
-        kind="course",
-        file=f"courses/{title}.pdf",
-        original_filename=f"{title}.pdf",
-        mime_type="application/pdf",
-        size_bytes=1,
-        sha256="0" * 64,
-        status=status,
-    )
-    Chunk.objects.create(
-        document=course,
-        position=0,
-        page_number=1,
-        content="Une suite croissante et majorée converge.",
-        token_count=10,
-    )
-    return course
 
 
 def quiz_json(count, *, title="QCM Suites"):
@@ -75,7 +53,7 @@ class ScriptedClient(LLMClient):
 
 @pytest.fixture
 def course(verified_user, locker):
-    return make_course(verified_user, locker)
+    return make_ready_course(verified_user, locker)
 
 
 def reserve(user, locker, courses, count=3):
@@ -261,13 +239,13 @@ def test_the_queued_task_really_creates_the_quiz(
     job = AIJob.objects.get(public_id=response.json()["id"])
     assert job.status == AIJob.Status.SUCCEEDED
     assert Quiz.objects.filter(ai_job=job, subject=locker).count() == 1
-    
+
 
 def test_someone_elses_locker_is_not_found(logged_client, other_user):
     other_locker = Subject.objects.create(
         owner=other_user, name="Maths", color="#4338ca"
     )
-    course = make_course(other_user, other_locker)
+    course = make_ready_course(other_user, other_locker)
 
     response = start(
         logged_client, other_locker, {"course_ids": [course.pk], "question_count": 5}
@@ -280,7 +258,7 @@ def test_a_course_from_another_locker_is_refused(logged_client, verified_user, l
     elsewhere = Subject.objects.create(
         owner=verified_user, name="Physique", color="#0e7490"
     )
-    course = make_course(verified_user, elsewhere)
+    course = make_ready_course(verified_user, elsewhere)
 
     response = start(
         logged_client, locker, {"course_ids": [course.pk], "question_count": 5}
@@ -291,7 +269,7 @@ def test_a_course_from_another_locker_is_refused(logged_client, verified_user, l
 
 
 def test_a_course_still_being_analysed_is_named(logged_client, verified_user, locker):
-    course = make_course(
+    course = make_ready_course(
         verified_user, locker, title="Séries", status=Document.Status.PROCESSING
     )
 
