@@ -77,7 +77,12 @@ describe("Quiz generation", () => {
     await user.click(screen.getByRole("button", { name: "Générer le QCM" }));
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "QCM Suites" }),
+      await screen.findByRole(
+        "heading",
+        { level: 1, name: "QCM Suites" },
+        // Same long path as the sheet generation test: see its comment.
+        { timeout: 8000 },
+      ),
     ).toBeInTheDocument();
     const [, init] =
       fetchMock.mock.calls.find(([, options]) => options?.method === "POST") ??

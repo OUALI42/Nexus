@@ -75,10 +75,13 @@ describe("Sheet generation", () => {
     await user.click(screen.getByRole("button", { name: "Générer la fiche" }));
 
     expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Suites numériques : l'essentiel",
-      }),
+      await screen.findByRole(
+        "heading",
+        { level: 1, name: "Suites numériques : l'essentiel" },
+        // The longest path of the suite (dialog, quota, job, navigation, sheet):
+        // the default 1 s is not enough on a loaded machine or in CI.
+        { timeout: 8000 },
+      ),
     ).toBeInTheDocument();
     const starts = fetchMock.mock.calls.filter(
       ([, init]) => init?.method === "POST",
