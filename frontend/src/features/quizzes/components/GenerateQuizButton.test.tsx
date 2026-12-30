@@ -161,6 +161,40 @@ describe("Quiz generation", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("warns about a failure even when the dialog was closed", async () => {
+    const user = userEvent.setup();
+    let polls = 0;
+    mockFetch({
+      "/auth/session/": () => jsonResponse(authenticatedSession()),
+      "/lockers/1/": () => jsonResponse(MATHS_LOCKER),
+      "/lockers/1/courses/": () => jsonResponse([READY_COURSE]),
+      "/lockers/1/sheets/": () => jsonResponse([]),
+      "/lockers/1/quizzes/": () => jsonResponse([]),
+      "/ai/quota/?kind=quiz": () => jsonResponse(QUOTA),
+      "/lockers/1/quiz-generations/": () => jsonResponse(QUIZ_JOB_QUEUED, 202),
+      // Still running at the first poll, failed at the next one.
+      [`/ai/jobs/${JOB_ID}/`]: () => {
+        polls += 1;
+        return jsonResponse(polls === 1 ? QUIZ_JOB_QUEUED : QUIZ_JOB_FAILED);
+      },
+    });
+
+    await openDialog(user);
+    await screen.findByText("Il te reste 2 générations aujourd'hui (sur 3).");
+    await user.click(screen.getByRole("button", { name: "Générer le QCM" }));
+    // Wait until the generation is running, then close the dialog with Escape.
+    await screen.findByText(/Génération en cours/);
+    await user.keyboard("{Escape}");
+
+    expect(
+      await screen.findByText(
+        "L'IA n'a pas réussi à produire un QCM valide. Réessaie.",
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("has no WCAG A/AA violations with the dialog open", async () => {
     const user = userEvent.setup();
     mockQuizGeneration();

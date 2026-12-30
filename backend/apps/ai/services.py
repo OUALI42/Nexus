@@ -228,14 +228,14 @@ def run_quiz_generation(job_id: int) -> None:
     generated = None
     try:
         for attempt in range(1, QUIZ_GENERATION_ATTEMPTS + 1):
-            response = complete_with_retry(client, quiz_request.request)
-            # Every call is counted, even an unusable one: it cost tokens.
-            prompt_tokens += response.prompt_tokens
-            completion_tokens += response.completion_tokens
-            AIJob.objects.filter(pk=job_id).update(
-                prompt_tokens=prompt_tokens, completion_tokens=completion_tokens
-            )
             try:
+                response = complete_with_retry(client, quiz_request.request)
+                # Every call is counted, even an unusable one: it cost tokens.
+                prompt_tokens += response.prompt_tokens
+                completion_tokens += response.completion_tokens
+                AIJob.objects.filter(pk=job_id).update(
+                    prompt_tokens=prompt_tokens, completion_tokens=completion_tokens
+                )
                 generated = parse_quiz_output(
                     response.content,
                     question_count=question_count,
@@ -243,6 +243,8 @@ def run_quiz_generation(job_id: int) -> None:
                 )
                 break
             except LLMInvalidOutput as error:
+                # Raised by the client (output cut by the token limit) or by the
+                # schema validation: in both cases, one more try.
                 logger.warning(
                     "Unusable LLM output",
                     extra={"job_id": job_id, "attempt": attempt, "error": error.detail},

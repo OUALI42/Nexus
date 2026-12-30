@@ -4,7 +4,7 @@ import pytest
 from django.urls import reverse
 
 from apps.ai import services
-from apps.ai.llm import LLMRejected
+from apps.ai.llm import LLMRejected, LLMInvalidOutput
 from apps.ai.llm.base import LLMClient, LLMResponse
 from apps.ai.models import AIJob
 from apps.ai.quotas import reserve_generation
@@ -107,6 +107,32 @@ def test_an_invalid_answer_is_retried_once(monkeypatch, verified_user, locker, c
     assert job.status == AIJob.Status.SUCCEEDED
     # Both calls are counted.
     assert (job.prompt_tokens, job.completion_tokens) == (200, 100)
+
+
+def test_an_answer_cut_by_the_token_limit_is_retried(
+    monkeypatch, verified_user, locker, course
+):
+    class TruncatingOnce(LLMClient):
+        def __init__(self):
+            self.calls = 0
+
+        def complete(self, request):
+            self.calls += 1
+            if self.calls == 1:
+                # What OllamaClient raises when done_reason == "length".
+                raise LLMInvalidOutput("output truncated")
+            return LLMResponse(
+                content=quiz_json(3), prompt_tokens=100, completion_tokens=50, model="t"
+            )
+
+    client = use_client(monkeypatch, TruncatingOnce())
+    job = reserve(verified_user, locker, [course])
+
+    run_quiz_generation(job.pk)
+
+    job.refresh_from_db()
+    assert client.calls == 2
+    assert job.status == AIJob.Status.SUCCEEDED
 
 
 def test_two_invalid_answers_fail_clearly(monkeypatch, verified_user, locker, course):

@@ -52,17 +52,17 @@ export function GenerateQuizButton({ lockerId, courses }: Props) {
 
   // React to the end of the job (polled from the server).
   useEffect(() => {
-    if (
-      status !== "succeeded" ||
-      quizId === null ||
-      handledJob.current === jobId
-    )
-      return;
+    if (!isFinished(job.data) || handledJob.current === jobId) return;
     handledJob.current = jobId;
-    void queryClient.invalidateQueries({ queryKey: quizKeys.all });
-    toast.success("Ton QCM est prêt.");
-    if (open) void navigate(quizPaths.play(quizId));
-  }, [status, quizId, jobId, open, navigate, queryClient, toast]);
+    if (status === "succeeded" && quizId !== null) {
+      void queryClient.invalidateQueries({ queryKey: quizKeys.all });
+      toast.success("Ton QCM est prêt.");
+      if (open) void navigate(quizPaths.play(quizId));
+    } else if (status === "failed" && !open) {
+      // Dialog closed: without this toast, the failure would go unnoticed.
+      toast.error(job.data?.error ?? "La génération du QCM a échoué.");
+    }
+  }, [job.data, status, quizId, jobId, open, navigate, queryClient, toast]);
 
   function toggle(courseId: number) {
     setSelected((current) =>
@@ -221,9 +221,13 @@ export function GenerateQuizButton({ lockerId, courses }: Props) {
           {/* Always rendered while a job exists, so the progress is announced. */}
           {jobId !== null && (
             <p role="status">
-              {running &&
-                "Génération en cours… Cela peut prendre quelques minutes. Tu peux fermer cette fenêtre : le QCM apparaîtra dans le casier."}
-              {status === "succeeded" && "Ton QCM est prêt."}
+              {running && (
+                <span>
+                  Génération en cours… Cela peut prendre quelques minutes. Tu
+                  peux fermer cette fenêtre : le QCM apparaîtra dans le casier.
+                </span>
+              )}
+              {status === "succeeded" && <span>Ton QCM est prêt.</span>}
             </p>
           )}
 

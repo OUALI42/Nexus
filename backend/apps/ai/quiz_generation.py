@@ -11,9 +11,10 @@ from .prompts import current_prompt
 from .tokens import CHARS_PER_TOKEN, estimate_tokens
 
 CHOICES_PER_QUESTION = 4
-# Order of magnitude for one question: statement, 4 choices, explanation, JSON keys.
-TOKENS_PER_QUESTION = 150
-OUTPUT_OVERHEAD_TOKENS = 100
+# Measured with qwen2.5:3b (S10, step 8): a question in indented French JSON,
+# with its explanation, takes about 250 tokens. 150 cut the output.
+TOKENS_PER_QUESTION = 250
+OUTPUT_OVERHEAD_TOKENS = 150
 
 _rng = secrets.SystemRandom()
 

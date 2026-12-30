@@ -154,9 +154,14 @@ export function GenerateSheetButton({ course }: { course: Course }) {
           {/* Always rendered while a job exists, so the progress is announced. */}
           {jobId !== null && (
             <p role="status">
-              {running &&
-                "Génération en cours… Cela peut prendre quelques minutes. Tu peux fermer cette fenêtre : la fiche apparaîtra dans le casier."}
-              {status === "succeeded" && "Ta fiche est prête."}
+              {running && (
+                <span>
+                  Génération en cours… Cela peut prendre quelques minutes. Tu
+                  peux fermer cette fenêtre : la fiche apparaîtra dans le
+                  casier.
+                </span>
+              )}
+              {status === "succeeded" && <span>Ta fiche est prête.</span>}
             </p>
           )}
 
