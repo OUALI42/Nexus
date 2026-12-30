@@ -7,9 +7,11 @@ import { expectNoAxeViolations } from "@/test/axe";
 import { MATHS_LOCKER } from "@/test/lockers";
 import { clearCsrfCookie, jsonResponse, mockFetch } from "@/test/mockFetch";
 import {
+  NEW_ATTEMPT,
   QUIZ_JOB_FAILED,
   QUIZ_JOB_QUEUED,
   QUIZ_JOB_SUCCEEDED,
+  QUIZ_PLAY,
   SECOND_READY_COURSE,
 } from "@/test/quizzes";
 import { renderApp } from "@/test/renderApp";
@@ -40,6 +42,8 @@ function mockQuizGeneration({
     "/ai/quota/?kind=quiz": () => jsonResponse(quota),
     "/lockers/1/quiz-generations/": () => jsonResponse(QUIZ_JOB_QUEUED, 202),
     [`/ai/jobs/${JOB_ID}/`]: () => jsonResponse(job),
+    "/quizzes/4/": () => jsonResponse(QUIZ_PLAY),
+    "/quizzes/4/attempts/": () => jsonResponse(NEW_ATTEMPT, 201),
   });
 }
 
@@ -73,7 +77,7 @@ describe("Quiz generation", () => {
     await user.click(screen.getByRole("button", { name: "Générer le QCM" }));
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "QCM" }),
+      await screen.findByRole("heading", { level: 1, name: "QCM Suites" }),
     ).toBeInTheDocument();
     const [, init] =
       fetchMock.mock.calls.find(([, options]) => options?.method === "POST") ??

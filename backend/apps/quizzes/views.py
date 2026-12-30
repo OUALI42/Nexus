@@ -66,7 +66,7 @@ class AttemptDetailView(APIView):
 class AttemptAnswerView(APIView):
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(request=AnswerSerializer, responses={204: None})
+    @extend_schema(request=AnswerSerializer, responses=AttemptStateSerializer)
     def put(self, request, pk, question_pk):
         attempt = get_attempt(request.user, pk)
         serializer = AnswerSerializer(data=request.data)
@@ -76,7 +76,8 @@ class AttemptAnswerView(APIView):
             question_id=question_pk,
             choice_id=serializer.validated_data["choice_id"],
         )
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        # The up-to-date state: the front never has to guess what was saved.
+        return Response(AttemptStateSerializer(attempt).data)
 
 
 class AttemptSubmitView(APIView):

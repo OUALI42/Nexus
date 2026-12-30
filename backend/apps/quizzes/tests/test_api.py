@@ -142,8 +142,9 @@ def test_answers_are_saved_and_can_be_changed(logged_client, quiz):
     attempt_id = start(logged_client, quiz).json()["id"]
     first = questions(quiz)[0]
 
-    assert answer(logged_client, attempt_id, first, wrong(first)).status_code == 204
-    assert answer(logged_client, attempt_id, first, right(first)).status_code == 204
+    assert answer(logged_client, attempt_id, first, wrong(first)).status_code == 200
+    changed = answer(logged_client, attempt_id, first, right(first))
+    assert changed.json()["answers"] == {str(first.pk): right(first).pk}
 
     state = logged_client.get(reverse("quizzes:attempt", args=[attempt_id]))
     assert state.json()["answers"] == {str(first.pk): right(first).pk}
