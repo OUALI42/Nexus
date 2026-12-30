@@ -233,7 +233,9 @@ describe("Locker page", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("5 questions · En cours")).toBeInTheDocument();
     expect(
-      screen.getByText("10 questions · Dernier score : 7 sur 10 (70 %)"),
+      screen.getByText(
+        "10 questions · Dernier score : 7 sur 10 (70 % de bonnes réponses)",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Commencer QCM Suites" }),

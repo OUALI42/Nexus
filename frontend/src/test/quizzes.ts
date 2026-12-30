@@ -76,3 +76,32 @@ export const NEW_ATTEMPT = {
   started_at: "2026-12-30T10:00:00Z",
   finished_at: null,
 };
+
+export const RESULT = {
+  id: 31,
+  quiz_id: 4,
+  quiz_title: "QCM Suites",
+  locker_id: 1,
+  score: 1,
+  max_score: 3,
+  percentage: 33,
+  started_at: "2026-12-30T10:00:00Z",
+  finished_at: "2026-12-30T10:05:00Z",
+  questions: QUIZ_PLAY.questions.map((question, index) => ({
+    ...question,
+    // Question 1 right, question 2 wrong, question 3 without an answer.
+    selected_choice_id: [1000, 2001, null][index] ?? null,
+    correct_choice_id: question.choices[0]?.id ?? null,
+    is_correct: index === 0,
+    explanation: `Explication ${index + 1}.`,
+    source:
+      index === 0
+        ? {
+            course_id: 7,
+            course_title: "Suites numériques",
+            page: 2,
+            url: "/api/v1/courses/7/file/#page=2",
+          }
+        : null,
+  })),
+};

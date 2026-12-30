@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { expectNoAxeViolations } from "@/test/axe";
 import { clearCsrfCookie, jsonResponse, mockFetch } from "@/test/mockFetch";
-import { NEW_ATTEMPT, QUIZ_PLAY } from "@/test/quizzes";
+import { NEW_ATTEMPT, QUIZ_PLAY, RESULT } from "@/test/quizzes";
 import { renderApp } from "@/test/renderApp";
 import { authenticatedSession } from "@/test/sessions";
 
@@ -39,6 +39,7 @@ function mockQuiz({ answers = {} }: { answers?: Answers } = {}) {
     "/attempts/31/answers/102/": answerRoute(102),
     "/attempts/31/answers/103/": answerRoute(103),
     "/attempts/31/submit/": () => jsonResponse({ id: 31 }),
+    "/attempts/31/": () => jsonResponse(RESULT),
   });
 }
 
@@ -117,7 +118,7 @@ describe("Playing a quiz", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Correction du QCM",
+        name: "Correction : QCM Suites",
       }),
     ).toBeInTheDocument();
   });

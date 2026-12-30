@@ -1,3 +1,5 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.urls import reverse
 from rest_framework import serializers
 
@@ -115,7 +117,10 @@ class AttemptResultSerializer(serializers.ModelSerializer):
     def get_percentage(self, attempt) -> int:
         if not attempt.max_score:
             return 0
-        return round(attempt.score * 100 / attempt.max_score)
+        # Half up, like Math.round on the front: 5/8 shows 63 % everywhere.
+        # (Python's round() would give 62: it rounds half to even.)
+        value = Decimal(attempt.score) * 100 / attempt.max_score
+        return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
     def get_questions(self, attempt) -> list[dict]:
         selected = {

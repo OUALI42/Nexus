@@ -25,6 +25,7 @@ import { EditSheetPage } from "@/features/sheets/pages/EditSheetPage";
 import { NewSheetPage } from "@/features/sheets/pages/NewSheetPage";
 import { SheetPage } from "@/features/sheets/pages/SheetPage";
 import { QuizPlayPage } from "@/features/quizzes/pages/QuizPlayPage";
+import { QuizResultPage } from "@/features/quizzes/pages/QuizResultPage";
 
 // Every navigation entry except the dashboard gets a placeholder page for now.
 // Navigation entries that already have a real page.
@@ -94,7 +95,7 @@ export const routes: RouteObject[] = [
               { path: "/qcm/:quizId", element: <QuizPlayPage /> },
               {
                 path: "/qcm/tentatives/:attemptId",
-                element: <ComingSoonPage title="Correction du QCM" />,
+                element: <QuizResultPage />,
               },
               ...placeholderRoutes,
               ...(import.meta.env.DEV

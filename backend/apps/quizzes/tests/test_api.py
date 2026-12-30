@@ -1,10 +1,12 @@
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.ai.quiz_generation import GeneratedQuestion
 from apps.core.testing import CSRF_SECRET
 from apps.documents.tests.helpers import make_ready_course
 from apps.quizzes.models import Quiz, QuizAttempt
+from apps.quizzes.serializers import AttemptResultSerializer
 from apps.quizzes.services import create_generated_quiz
 from apps.subjects.models import Subject
 
@@ -12,6 +14,14 @@ pytestmark = pytest.mark.django_db
 
 # Anything that would reveal the right answer before the end.
 SECRETS = ["is_correct", "correct_choice_id", "explanation", "Explication"]
+
+
+def test_the_percentage_is_rounded_half_up_like_the_front(quiz, verified_user):
+    attempt = QuizAttempt.objects.create(
+        quiz=quiz, user=verified_user, score=5, max_score=8, finished_at=timezone.now()
+    )
+
+    assert AttemptResultSerializer(attempt).data["percentage"] == 63
 
 
 @pytest.fixture

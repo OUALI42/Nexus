@@ -7,6 +7,7 @@ import {
   startAttempt,
   submitAttempt,
   type AttemptState,
+  fetchAttempt,
 } from "./api";
 
 export const quizKeys = {
@@ -14,6 +15,8 @@ export const quizKeys = {
   locker: (lockerId: number) => [...quizKeys.all, "locker", lockerId] as const,
   detail: (quizId: number) => [...quizKeys.all, "detail", quizId] as const,
   attempt: (quizId: number) => [...quizKeys.all, "attempt", quizId] as const,
+  result: (attemptId: number) =>
+    [...quizKeys.all, "result", attemptId] as const,
 };
 
 export function useLockerQuizzes(lockerId: number) {
@@ -80,5 +83,12 @@ export function useSubmitAttempt() {
     mutationFn: submitAttempt,
     // Lists show the new score.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: quizKeys.all }),
+  });
+}
+
+export function useAttemptResult(attemptId: number) {
+  return useQuery({
+    queryKey: quizKeys.result(attemptId),
+    queryFn: ({ signal }) => fetchAttempt(attemptId, signal),
   });
 }

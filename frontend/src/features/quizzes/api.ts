@@ -112,3 +112,73 @@ export function saveAnswer(
 export function submitAttempt(attemptId: number): Promise<{ id: number }> {
   return api.post(`/attempts/${attemptId}/submit/`, undefined, submittedSchema);
 }
+
+const resultSchema = z
+  .object({
+    id: z.number(),
+    quiz_id: z.number(),
+    quiz_title: z.string(),
+    locker_id: z.number(),
+    score: z.number(),
+    max_score: z.number(),
+    finished_at: z.string(),
+    questions: z.array(
+      z.object({
+        id: z.number(),
+        position: z.number(),
+        statement: z.string(),
+        choices: z.array(z.object({ id: z.number(), label: z.string() })),
+        selected_choice_id: z.number().nullable(),
+        correct_choice_id: z.number().nullable(),
+        is_correct: z.boolean(),
+        explanation: z.string(),
+        source: z
+          .object({
+            course_id: z.number(),
+            course_title: z.string(),
+            page: z.number().nullable(),
+            url: z.string(),
+          })
+          .nullable(),
+      }),
+    ),
+  })
+  .transform((result) => ({
+    id: result.id,
+    quizId: result.quiz_id,
+    quizTitle: result.quiz_title,
+    lockerId: result.locker_id,
+    score: result.score,
+    maxScore: result.max_score,
+    finishedAt: result.finished_at,
+    questions: result.questions.map((question) => ({
+      id: question.id,
+      position: question.position,
+      statement: question.statement,
+      choices: question.choices,
+      selectedChoiceId: question.selected_choice_id,
+      correctChoiceId: question.correct_choice_id,
+      isCorrect: question.is_correct,
+      explanation: question.explanation,
+      source: question.source && {
+        courseTitle: question.source.course_title,
+        page: question.source.page,
+        url: question.source.url,
+      },
+    })),
+  }));
+
+export type AttemptResult = z.output<typeof resultSchema>;
+export type ResultQuestion = AttemptResult["questions"][number];
+
+/** A finished attempt comes with its corrections; one in progress, without. */
+export function fetchAttempt(
+  attemptId: number,
+  signal?: AbortSignal,
+): Promise<AttemptResult | AttemptState> {
+  return api.get(
+    `/attempts/${attemptId}/`,
+    resultSchema.or(attemptStateSchema),
+    signal,
+  );
+}

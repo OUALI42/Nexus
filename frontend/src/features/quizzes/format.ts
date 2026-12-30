@@ -14,7 +14,7 @@ export function questionCountLabel(count: number): string {
 
 export function scoreLabel(score: number, maxScore: number): string {
   const percentage = maxScore ? Math.round((score * 100) / maxScore) : 0;
-  return `${number.format(score)} sur ${maxScore} (${percentage} %)`;
+  return `${number.format(score)} sur ${maxScore} (${percentage} % de bonnes réponses)`;
 }
 
 export function quizStatusLabel(quiz: QuizSummary): string {
