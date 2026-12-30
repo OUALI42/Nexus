@@ -8,49 +8,49 @@ paths:
     get:
       operationId: ai_jobs_retrieve
       parameters:
-      - in: path
-        name: public_id
-        schema:
-          type: string
-          format: uuid
-        required: true
+        - in: path
+          name: public_id
+          schema:
+            type: string
+            format: uuid
+          required: true
       tags:
-      - ai
+        - ai
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AIJob'
-          description: ''
+                $ref: "#/components/schemas/AIJob"
+          description: ""
   /api/v1/ai/quota/:
     get:
       operationId: ai_quota_retrieve
       tags:
-      - ai
+        - ai
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Quota'
-          description: ''
+                $ref: "#/components/schemas/Quota"
+          description: ""
   /api/v1/auth/csrf/:
     get:
       operationId: auth_csrf_retrieve
       description: Sets the csrftoken cookie so the SPA can send X-CSRFToken.
       summary: Initialize the CSRF cookie
       tags:
-      - auth
+        - auth
       security:
-      - cookieAuth: []
-      - {}
+        - cookieAuth: []
+        - {}
       responses:
-        '204':
+        "204":
           description: No response body
   /api/v1/auth/login/:
     post:
@@ -61,29 +61,29 @@ paths:
         attacker's site could submit them in the victim's browser (login CSRF).
       summary: Log in (session cookie)
       tags:
-      - auth
+        - auth
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LoginRequest'
+              $ref: "#/components/schemas/LoginRequest"
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/LoginRequest'
+              $ref: "#/components/schemas/LoginRequest"
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/LoginRequest'
+              $ref: "#/components/schemas/LoginRequest"
         required: true
       security:
-      - cookieAuth: []
-      - {}
+        - cookieAuth: []
+        - {}
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Session'
-          description: ''
+                $ref: "#/components/schemas/Session"
+          description: ""
   /api/v1/auth/logout/:
     post:
       operationId: auth_logout_create
@@ -93,40 +93,40 @@ paths:
         attacker's site could submit them in the victim's browser (login CSRF).
       summary: Log out
       tags:
-      - auth
+        - auth
       security:
-      - cookieAuth: []
-      - {}
+        - cookieAuth: []
+        - {}
       responses:
-        '204':
+        "204":
           description: No response body
   /api/v1/auth/onboarding/complete/:
     post:
       operationId: auth_onboarding_complete_create
       summary: Finish onboarding
       tags:
-      - auth
+        - auth
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '204':
+        "204":
           description: No response body
   /api/v1/auth/privacy-policy/:
     get:
       operationId: auth_privacy_policy_retrieve
       summary: Current privacy policy version
       tags:
-      - auth
+        - auth
       security:
-      - cookieAuth: []
-      - {}
+        - cookieAuth: []
+        - {}
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PrivacyPolicy'
-          description: ''
+                $ref: "#/components/schemas/PrivacyPolicy"
+          description: ""
   /api/v1/auth/register/:
     post:
       operationId: auth_register_create
@@ -136,29 +136,29 @@ paths:
         attacker's site could submit them in the victim's browser (login CSRF).
       summary: Create an account
       tags:
-      - auth
+        - auth
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RegisterRequest'
+              $ref: "#/components/schemas/RegisterRequest"
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/RegisterRequest'
+              $ref: "#/components/schemas/RegisterRequest"
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/RegisterRequest'
+              $ref: "#/components/schemas/RegisterRequest"
         required: true
       security:
-      - cookieAuth: []
-      - {}
+        - cookieAuth: []
+        - {}
       responses:
-        '201':
+        "201":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Register'
-          description: ''
+                $ref: "#/components/schemas/Register"
+          description: ""
   /api/v1/auth/resend-verification/:
     post:
       operationId: auth_resend_verification_create
@@ -168,59 +168,59 @@ paths:
         attacker's site could submit them in the victim's browser (login CSRF).
       summary: Send a new verification link (same answer for any address)
       tags:
-      - auth
+        - auth
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ResendVerificationRequest'
+              $ref: "#/components/schemas/ResendVerificationRequest"
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ResendVerificationRequest'
+              $ref: "#/components/schemas/ResendVerificationRequest"
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ResendVerificationRequest'
+              $ref: "#/components/schemas/ResendVerificationRequest"
         required: true
       security:
-      - cookieAuth: []
-      - {}
+        - cookieAuth: []
+        - {}
       responses:
-        '202':
+        "202":
           description: No response body
   /api/v1/auth/session/:
     get:
       operationId: auth_session_retrieve
       summary: Current session
       tags:
-      - auth
+        - auth
       security:
-      - cookieAuth: []
-      - {}
+        - cookieAuth: []
+        - {}
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Session'
-          description: ''
+                $ref: "#/components/schemas/Session"
+          description: ""
   /api/v1/auth/tracks/:
     get:
       operationId: auth_tracks_list
       summary: List tracks, grouped
       tags:
-      - auth
+        - auth
       security:
-      - cookieAuth: []
-      - {}
+        - cookieAuth: []
+        - {}
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/TrackGroup'
-          description: ''
+                  $ref: "#/components/schemas/TrackGroup"
+          description: ""
   /api/v1/auth/verify-email/:
     post:
       operationId: auth_verify_email_create
@@ -230,320 +230,320 @@ paths:
         attacker's site could submit them in the victim's browser (login CSRF).
       summary: Verify an email address with a single-use token
       tags:
-      - auth
+        - auth
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/VerifyEmailRequest'
+              $ref: "#/components/schemas/VerifyEmailRequest"
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/VerifyEmailRequest'
+              $ref: "#/components/schemas/VerifyEmailRequest"
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/VerifyEmailRequest'
+              $ref: "#/components/schemas/VerifyEmailRequest"
         required: true
       security:
-      - cookieAuth: []
-      - {}
+        - cookieAuth: []
+        - {}
       responses:
-        '204':
+        "204":
           description: No response body
   /api/v1/courses/{id}/file/:
     get:
       operationId: courses_file_retrieve
       parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
       tags:
-      - courses
+        - courses
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/pdf:
               schema:
                 type: string
                 format: binary
-          description: ''
+          description: ""
   /api/v1/courses/{id}/sheet-generations/:
     post:
       operationId: courses_sheet_generations_create
       parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
       tags:
-      - courses
+        - courses
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '202':
+        "202":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AIJob'
-          description: ''
+                $ref: "#/components/schemas/AIJob"
+          description: ""
   /api/v1/health/:
     get:
       operationId: health_retrieve
       summary: Health check
       tags:
-      - system
+        - system
       security:
-      - {}
+        - {}
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HealthResponse'
-          description: ''
+                $ref: "#/components/schemas/HealthResponse"
+          description: ""
   /api/v1/lockers/:
     get:
       operationId: lockers_list
       tags:
-      - lockers
+        - lockers
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Locker'
-          description: ''
+                  $ref: "#/components/schemas/Locker"
+          description: ""
     post:
       operationId: lockers_create
       tags:
-      - lockers
+        - lockers
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LockerCreateRequest'
+              $ref: "#/components/schemas/LockerCreateRequest"
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/LockerCreateRequest'
+              $ref: "#/components/schemas/LockerCreateRequest"
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/LockerCreateRequest'
+              $ref: "#/components/schemas/LockerCreateRequest"
         required: true
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '201':
+        "201":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Locker'
-          description: ''
+                $ref: "#/components/schemas/Locker"
+          description: ""
   /api/v1/lockers/{locker_pk}/courses/:
     get:
       operationId: lockers_courses_list
       parameters:
-      - in: path
-        name: locker_pk
-        schema:
-          type: integer
-        required: true
+        - in: path
+          name: locker_pk
+          schema:
+            type: integer
+          required: true
       tags:
-      - lockers
+        - lockers
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Course'
-          description: ''
+                  $ref: "#/components/schemas/Course"
+          description: ""
     post:
       operationId: lockers_courses_create
       parameters:
-      - in: path
-        name: locker_pk
-        schema:
-          type: integer
-        required: true
+        - in: path
+          name: locker_pk
+          schema:
+            type: integer
+          required: true
       tags:
-      - lockers
+        - lockers
       requestBody:
         content:
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/CourseUploadRequest'
+              $ref: "#/components/schemas/CourseUploadRequest"
         required: true
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '201':
+        "201":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Course'
-          description: ''
+                $ref: "#/components/schemas/Course"
+          description: ""
   /api/v1/lockers/{locker_pk}/sheets/:
     get:
       operationId: lockers_sheets_list
       parameters:
-      - in: path
-        name: locker_pk
-        schema:
-          type: integer
-        required: true
+        - in: path
+          name: locker_pk
+          schema:
+            type: integer
+          required: true
       tags:
-      - lockers
+        - lockers
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/SheetSummary'
-          description: ''
+                  $ref: "#/components/schemas/SheetSummary"
+          description: ""
     post:
       operationId: lockers_sheets_create
       parameters:
-      - in: path
-        name: locker_pk
-        schema:
-          type: integer
-        required: true
+        - in: path
+          name: locker_pk
+          schema:
+            type: integer
+          required: true
       tags:
-      - lockers
+        - lockers
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SheetWriteRequest'
+              $ref: "#/components/schemas/SheetWriteRequest"
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/SheetWriteRequest'
+              $ref: "#/components/schemas/SheetWriteRequest"
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/SheetWriteRequest'
+              $ref: "#/components/schemas/SheetWriteRequest"
         required: true
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '201':
+        "201":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Sheet'
-          description: ''
+                $ref: "#/components/schemas/Sheet"
+          description: ""
   /api/v1/lockers/{id}/:
     get:
       operationId: lockers_retrieve
       parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
       tags:
-      - lockers
+        - lockers
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Locker'
-          description: ''
+                $ref: "#/components/schemas/Locker"
+          description: ""
   /api/v1/lockers/choices/:
     get:
       operationId: lockers_choices_retrieve
       tags:
-      - lockers
+        - lockers
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LockerChoices'
-          description: ''
+                $ref: "#/components/schemas/LockerChoices"
+          description: ""
   /api/v1/sheets/{id}/:
     get:
       operationId: sheets_retrieve
       parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
       tags:
-      - sheets
+        - sheets
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Sheet'
-          description: ''
+                $ref: "#/components/schemas/Sheet"
+          description: ""
     patch:
       operationId: sheets_partial_update
       parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
       tags:
-      - sheets
+        - sheets
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedSheetWriteRequest'
+              $ref: "#/components/schemas/PatchedSheetWriteRequest"
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedSheetWriteRequest'
+              $ref: "#/components/schemas/PatchedSheetWriteRequest"
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedSheetWriteRequest'
+              $ref: "#/components/schemas/PatchedSheetWriteRequest"
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Sheet'
-          description: ''
+                $ref: "#/components/schemas/Sheet"
+          description: ""
     delete:
       operationId: sheets_destroy
       parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
       tags:
-      - sheets
+        - sheets
       security:
-      - cookieAuth: []
+        - cookieAuth: []
       responses:
-        '204':
+        "204":
           description: No response body
 components:
   schemas:
@@ -556,11 +556,11 @@ components:
           readOnly: true
         kind:
           allOf:
-          - $ref: '#/components/schemas/KindEnum'
+            - $ref: "#/components/schemas/KindEnum"
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+            - $ref: "#/components/schemas/StatusEnum"
           readOnly: true
         error:
           type: string
@@ -579,13 +579,13 @@ components:
           readOnly: true
           nullable: true
       required:
-      - created_at
-      - error
-      - finished_at
-      - id
-      - kind
-      - sheet_id
-      - status
+        - created_at
+        - error
+        - finished_at
+        - id
+        - kind
+        - sheet_id
+        - status
     Choice:
       type: object
       properties:
@@ -594,22 +594,22 @@ components:
         label:
           type: string
       required:
-      - label
-      - value
+        - label
+        - value
     ColorEnum:
       enum:
-      - '#4338ca'
-      - '#1d4ed8'
-      - '#0e7490'
-      - '#0f766e'
-      - '#166534'
-      - '#b45309'
-      - '#c2410c'
-      - '#b91c1c'
-      - '#9d174d'
-      - '#be185d'
-      - '#6d28d9'
-      - '#475569'
+        - "#4338ca"
+        - "#1d4ed8"
+        - "#0e7490"
+        - "#0f766e"
+        - "#166534"
+        - "#b45309"
+        - "#c2410c"
+        - "#b91c1c"
+        - "#9d174d"
+        - "#be185d"
+        - "#6d28d9"
+        - "#475569"
       type: string
       description: |-
         * `#4338ca` - Indigo
@@ -650,13 +650,13 @@ components:
           type: string
           readOnly: true
       required:
-      - analysis_error
-      - analysis_status
-      - created_at
-      - file_url
-      - id
-      - size_bytes
-      - title
+        - analysis_error
+        - analysis_status
+        - created_at
+        - file_url
+        - id
+        - size_bytes
+        - title
     CourseUploadRequest:
       type: object
       properties:
@@ -664,7 +664,7 @@ components:
           type: string
           format: binary
       required:
-      - file
+        - file
     HealthResponse:
       type: object
       properties:
@@ -673,26 +673,26 @@ components:
         database:
           type: string
       required:
-      - database
-      - status
+        - database
+        - status
     IconEnum:
       enum:
-      - folder
-      - book-open
-      - calculator
-      - sigma
-      - atom
-      - flask-conical
-      - leaf
-      - globe
-      - landmark
-      - languages
-      - pen-line
-      - trending-up
-      - scale
-      - code
-      - palette
-      - music
+        - folder
+        - book-open
+        - calculator
+        - sigma
+        - atom
+        - flask-conical
+        - leaf
+        - globe
+        - landmark
+        - languages
+        - pen-line
+        - trending-up
+        - scale
+        - code
+        - palette
+        - music
       type: string
       description: |-
         * `folder` - Dossier
@@ -713,10 +713,10 @@ components:
         * `music` - Musique
     KindEnum:
       enum:
-      - sheet_generation
-      - quiz_generation
-      - chat_answer
-      - document_ingestion
+        - sheet_generation
+        - quiz_generation
+        - chat_answer
+        - document_ingestion
       type: string
       description: |-
         * `sheet_generation` - Génération de fiche
@@ -737,7 +737,7 @@ components:
           readOnly: true
         icon:
           allOf:
-          - $ref: '#/components/schemas/IconEnum'
+            - $ref: "#/components/schemas/IconEnum"
           readOnly: true
         position:
           type: integer
@@ -746,26 +746,26 @@ components:
           type: integer
           readOnly: true
       required:
-      - color
-      - course_count
-      - icon
-      - id
-      - name
-      - position
+        - color
+        - course_count
+        - icon
+        - id
+        - name
+        - position
     LockerChoices:
       type: object
       properties:
         colors:
           type: array
           items:
-            $ref: '#/components/schemas/Choice'
+            $ref: "#/components/schemas/Choice"
         icons:
           type: array
           items:
-            $ref: '#/components/schemas/Choice'
+            $ref: "#/components/schemas/Choice"
       required:
-      - colors
-      - icons
+        - colors
+        - icons
     LockerCreateRequest:
       type: object
       properties:
@@ -774,12 +774,12 @@ components:
           minLength: 1
           maxLength: 100
         color:
-          $ref: '#/components/schemas/ColorEnum'
+          $ref: "#/components/schemas/ColorEnum"
         icon:
-          $ref: '#/components/schemas/IconEnum'
+          $ref: "#/components/schemas/IconEnum"
       required:
-      - color
-      - name
+        - color
+        - name
     LoginRequest:
       type: object
       properties:
@@ -792,8 +792,8 @@ components:
           writeOnly: true
           minLength: 1
       required:
-      - email
-      - password
+        - email
+        - password
     PatchedSheetWriteRequest:
       type: object
       properties:
@@ -814,16 +814,16 @@ components:
         max_file_size_bytes:
           type: integer
       required:
-      - code
-      - max_file_size_bytes
-      - name
+        - code
+        - max_file_size_bytes
+        - name
     PrivacyPolicy:
       type: object
       properties:
         version:
           type: string
       required:
-      - version
+        - version
     Quota:
       type: object
       properties:
@@ -836,10 +836,10 @@ components:
         external_processing:
           type: boolean
       required:
-      - external_processing
-      - limit
-      - remaining
-      - used
+        - external_processing
+        - limit
+        - remaining
+        - used
     Register:
       type: object
       properties:
@@ -852,11 +852,11 @@ components:
           pattern: ^[a-zA-Z0-9_.-]{3,30}$
           maxLength: 30
         track:
-          $ref: '#/components/schemas/TrackEnum'
+          $ref: "#/components/schemas/TrackEnum"
       required:
-      - email
-      - track
-      - username
+        - email
+        - track
+        - username
     RegisterRequest:
       type: object
       properties:
@@ -875,7 +875,7 @@ components:
           pattern: ^[a-zA-Z0-9_.-]{3,30}$
           maxLength: 30
         track:
-          $ref: '#/components/schemas/TrackEnum'
+          $ref: "#/components/schemas/TrackEnum"
         privacy_policy_accepted:
           type: boolean
           writeOnly: true
@@ -885,12 +885,12 @@ components:
           minLength: 1
           maxLength: 20
       required:
-      - email
-      - password
-      - privacy_policy_accepted
-      - privacy_policy_version
-      - track
-      - username
+        - email
+        - password
+        - privacy_policy_accepted
+        - privacy_policy_version
+        - track
+        - username
     ResendVerificationRequest:
       type: object
       properties:
@@ -899,7 +899,7 @@ components:
           format: email
           minLength: 1
       required:
-      - email
+        - email
     Session:
       type: object
       properties:
@@ -907,17 +907,17 @@ components:
           type: boolean
         user:
           allOf:
-          - $ref: '#/components/schemas/SessionUser'
+            - $ref: "#/components/schemas/SessionUser"
           nullable: true
         idle_timeout:
           type: integer
         idle_warning:
           type: integer
       required:
-      - authenticated
-      - idle_timeout
-      - idle_warning
-      - user
+        - authenticated
+        - idle_timeout
+        - idle_warning
+        - user
     SessionUser:
       type: object
       properties:
@@ -932,16 +932,16 @@ components:
           nullable: true
         plan:
           allOf:
-          - $ref: '#/components/schemas/PlanSummary'
+            - $ref: "#/components/schemas/PlanSummary"
           nullable: true
         needs_onboarding:
           type: boolean
       required:
-      - email
-      - needs_onboarding
-      - plan
-      - track
-      - username
+        - email
+        - needs_onboarding
+        - plan
+        - track
+        - username
     Sheet:
       type: object
       properties:
@@ -959,7 +959,7 @@ components:
           readOnly: true
         source:
           allOf:
-          - $ref: '#/components/schemas/SourceEnum'
+            - $ref: "#/components/schemas/SourceEnum"
           readOnly: true
         created_at:
           type: string
@@ -970,13 +970,13 @@ components:
           format: date-time
           readOnly: true
       required:
-      - content
-      - created_at
-      - id
-      - locker_id
-      - source
-      - title
-      - updated_at
+        - content
+        - created_at
+        - id
+        - locker_id
+        - source
+        - title
+        - updated_at
     SheetSummary:
       type: object
       properties:
@@ -995,10 +995,10 @@ components:
           format: date-time
           readOnly: true
       required:
-      - created_at
-      - id
-      - title
-      - updated_at
+        - created_at
+        - id
+        - title
+        - updated_at
     SheetWriteRequest:
       type: object
       properties:
@@ -1010,21 +1010,21 @@ components:
           type: string
           maxLength: 100000
       required:
-      - title
+        - title
     SourceEnum:
       enum:
-      - manual
-      - ai
+        - manual
+        - ai
       type: string
       description: |-
         * `manual` - Manuel
         * `ai` - IA
     StatusEnum:
       enum:
-      - queued
-      - running
-      - succeeded
-      - failed
+        - queued
+        - running
+        - succeeded
+        - failed
       type: string
       description: |-
         * `queued` - En file
@@ -1033,24 +1033,24 @@ components:
         * `failed` - Échec
     TrackEnum:
       enum:
-      - mpsi
-      - mp2i
-      - pcsi
-      - ptsi
-      - tsi
-      - bcpst
-      - tb
-      - ecg
-      - ect
-      - hk_al
-      - hk_bl
-      - bts
-      - but
-      - licence
-      - master
-      - engineering_school
-      - business_school
-      - other
+        - mpsi
+        - mp2i
+        - pcsi
+        - ptsi
+        - tsi
+        - bcpst
+        - tb
+        - ecg
+        - ect
+        - hk_al
+        - hk_bl
+        - bts
+        - but
+        - licence
+        - master
+        - engineering_school
+        - business_school
+        - other
       type: string
       description: |-
         * `mpsi` - MPSI
@@ -1082,8 +1082,8 @@ components:
             type: object
             additionalProperties: {}
       required:
-      - label
-      - options
+        - label
+        - options
     VerifyEmailRequest:
       type: object
       properties:
@@ -1092,7 +1092,7 @@ components:
           minLength: 1
           maxLength: 100
       required:
-      - token
+        - token
   securitySchemes:
     cookieAuth:
       type: apiKey

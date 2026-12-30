@@ -63,6 +63,7 @@ Paramètres : `?page=` et `?page_size=` (20 par défaut, 100 au maximum).
 | 415  | `unsupported_media_type` | Type de fichier refusé                                 |
 | 429  | `throttled`              | Trop de requêtes (`details.retry_after`)               |
 | 500  | `server_error`           | Erreur interne (aucun détail technique exposé)         |
+| 409  | `attempt_finished`       | Réponse envoyée à une tentative déjà terminée (S10)    |
 
 **Traitements asynchrones** : `202 Accepted` + `{"job": {"id": "<uuid>", "status": "queued"}}`, puis polling de `GET /ai-jobs/{id}/`.
 
@@ -401,26 +402,26 @@ Réponse `200` : les casiers de l'élève, triés par position puis par nom.
 { "name": "Philosophie", "color": "#0e7490", "icon": "book-open" }
 ```
 
-| Champ | Règle |
-| --- | --- |
-| `name` | Obligatoire, espaces de début et de fin supprimés, unique par élève **sans tenir compte de la casse ni des accents** |
-| `color` | Une valeur de la palette (`/choices/`) |
-| `icon` | Une valeur de la liste d'icônes (`/choices/`), `folder` par défaut |
+| Champ   | Règle                                                                                                                |
+| ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `name`  | Obligatoire, espaces de début et de fin supprimés, unique par élève **sans tenir compte de la casse ni des accents** |
+| `color` | Une valeur de la palette (`/choices/`)                                                                               |
+| `icon`  | Une valeur de la liste d'icônes (`/choices/`), `folder` par défaut                                                   |
 
 Tout autre champ envoyé (`owner`, `position`…) est ignoré. Le propriétaire est toujours l'élève connecté, et le casier est placé en fin de liste.
 
-| Code | Cas |
-| --- | --- |
-| `201` | Casier créé (même format que la liste, `course_count` à 0) |
+| Code  | Cas                                                                                              |
+| ----- | ------------------------------------------------------------------------------------------------ |
+| `201` | Casier créé (même format que la liste, `course_count` à 0)                                       |
 | `400` | `details.name` (vide, ou « Tu as déjà un casier avec ce nom. »), `details.color`, `details.icon` |
 
 ### Détail d'un casier
 
 `GET /api/v1/lockers/<id>/`
 
-| Code | Cas |
-| --- | --- |
-| `200` | Le casier (même format que la liste) |
+| Code  | Cas                                               |
+| ----- | ------------------------------------------------- |
+| `200` | Le casier (même format que la liste)              |
 | `404` | Casier inexistant ou appartenant à un autre élève |
 
 ### Couleurs et icônes autorisées
@@ -470,12 +471,12 @@ Contrôles, dans l'ordre :
 3. Le fichier n'est pas vide et sa taille réelle respecte la limite de l'offre.
 4. Le fichier commence par la signature `%PDF-`. L'extension et le `Content-Type` envoyés par le navigateur sont ignorés.
 
-| Code | Cas |
-| --- | --- |
-| `201` | Cours créé (même format que la liste) |
+| Code  | Cas                                                                                          |
+| ----- | -------------------------------------------------------------------------------------------- |
+| `201` | Cours créé (même format que la liste)                                                        |
 | `400` | `details.file` : « Ce fichier n'est pas un PDF. », fichier vide, ou taille maximale dépassée |
-| `413` | `file_too_large` : requête refusée avant lecture |
-| `404` | Casier inexistant ou appartenant à un autre élève |
+| `413` | `file_too_large` : requête refusée avant lecture                                             |
+| `404` | Casier inexistant ou appartenant à un autre élève                                            |
 
 Le titre affiché est le nom d'origine sans son extension. Le fichier est stocké sous un nom aléatoire (UUID).
 
@@ -483,16 +484,16 @@ Le titre affiché est le nom d'origine sans son extension. Le fichier est stock�
 
 `GET /api/v1/courses/<id>/file/`
 
-| Paramètre | Effet |
-| --- | --- |
-| *(aucun)* | Affichage dans le navigateur (`Content-Disposition: inline`) |
+| Paramètre     | Effet                                                                    |
+| ------------- | ------------------------------------------------------------------------ |
+| _(aucun)_     | Affichage dans le navigateur (`Content-Disposition: inline`)             |
 | `?download=1` | Téléchargement (`Content-Disposition: attachment`) avec le nom d'origine |
 
 En-têtes de la réponse : `Content-Type: application/pdf`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`.
 
-| Code | Cas |
-| --- | --- |
-| `200` | Le fichier, envoyé en flux |
+| Code  | Cas                                                                                                   |
+| ----- | ----------------------------------------------------------------------------------------------------- |
+| `200` | Le fichier, envoyé en flux                                                                            |
 | `404` | Cours inexistant, appartenant à un autre élève, ou fichier absent du disque (journalisé côté serveur) |
 
 ### Session : limite de taille
@@ -534,18 +535,18 @@ Réponse `200` : les fiches du casier, de la plus récemment modifiée à la plu
 { "title": "Suites", "content": "<h2>Convergence</h2><p>…</p>" }
 ```
 
-| Champ | Règle |
-| --- | --- |
-| `title` | Obligatoire, espaces de début et de fin supprimés, 255 caractères maximum |
-| `content` | Facultatif, HTML de 100 000 caractères maximum (avant nettoyage) |
+| Champ     | Règle                                                                     |
+| --------- | ------------------------------------------------------------------------- |
+| `title`   | Obligatoire, espaces de début et de fin supprimés, 255 caractères maximum |
+| `content` | Facultatif, HTML de 100 000 caractères maximum (avant nettoyage)          |
 
 Tout autre champ (`owner`, `subject`, `source`…) est ignoré. Le contenu est **nettoyé côté serveur** avant l'enregistrement (liste blanche, ADR-026) : la réponse renvoie le contenu tel qu'il a été enregistré.
 
-| Code | Cas |
-| --- | --- |
-| `201` | Fiche créée (format détaillé ci-dessous) |
+| Code  | Cas                                                                             |
+| ----- | ------------------------------------------------------------------------------- |
+| `201` | Fiche créée (format détaillé ci-dessous)                                        |
 | `400` | `details.title` (« Donne un titre à ta fiche. »), `details.content` (trop long) |
-| `404` | Casier inexistant ou appartenant à un autre élève |
+| `404` | Casier inexistant ou appartenant à un autre élève                               |
 
 ### Lire une fiche
 
@@ -567,10 +568,10 @@ Tout autre champ (`owner`, `subject`, `source`…) est ignoré. Le contenu est *
 
 `PATCH /api/v1/sheets/<id>/` avec `title` et/ou `content` (mêmes règles que la création). Un champ absent n'est pas modifié.
 
-| Code | Cas |
-| --- | --- |
-| `200` | Fiche modifiée, contenu nettoyé |
-| `400` | Mêmes erreurs que la création |
+| Code  | Cas                                               |
+| ----- | ------------------------------------------------- |
+| `200` | Fiche modifiée, contenu nettoyé                   |
+| `400` | Mêmes erreurs que la création                     |
 | `404` | Fiche inexistante ou appartenant à un autre élève |
 
 ### Supprimer une fiche
@@ -580,8 +581,6 @@ Tout autre champ (`owner`, `subject`, `source`…) est ignoré. Le contenu est *
 ### Limite connue
 
 Si la même fiche est modifiée dans deux onglets, le dernier enregistrement écrase l'autre sans avertissement. Une protection par version (`updated_at` renvoyé et vérifié) est possible dans une version suivante.
-
-
 
 ## Génération de fiches par l'IA (S9)
 
@@ -614,31 +613,31 @@ Réponse `202` : l'objet « job ».
 }
 ```
 
-| Code | Cas |
-| --- | --- |
-| `202` | Job créé et mis en file |
-| `404` | Cours inexistant ou appartenant à un autre élève |
-| `409` | `course_not_ready` : cours en attente, en cours d'analyse ou en échec |
+| Code  | Cas                                                                              |
+| ----- | -------------------------------------------------------------------------------- |
+| `202` | Job créé et mis en file                                                          |
+| `404` | Cours inexistant ou appartenant à un autre élève                                 |
+| `409` | `course_not_ready` : cours en attente, en cours d'analyse ou en échec            |
 | `429` | `ai_quota_exceeded` : « Tu as atteint ta limite de 3 fiches générées par jour. » |
 
 ### Suivre un job
 
 `GET /api/v1/ai/jobs/<uuid>/`
 
-| Champ | Description |
-| --- | --- |
-| `id` | Identifiant public (UUID), jamais l'identifiant séquentiel |
-| `kind` | `sheet_generation` |
-| `status` | `queued`, `running`, `succeeded` ou `failed` |
-| `error` | Message lisible par l'élève si `failed`, vide sinon |
-| `sheet_id` | Identifiant de la fiche créée si `succeeded`, `null` sinon |
+| Champ                       | Description                                                            |
+| --------------------------- | ---------------------------------------------------------------------- |
+| `id`                        | Identifiant public (UUID), jamais l'identifiant séquentiel             |
+| `kind`                      | `sheet_generation`                                                     |
+| `status`                    | `queued`, `running`, `succeeded` ou `failed`                           |
+| `error`                     | Message lisible par l'élève si `failed`, vide sinon                    |
+| `sheet_id`                  | Identifiant de la fiche créée si `succeeded`, `null` sinon             |
 | `created_at`, `finished_at` | Dates de création et de fin (`null` tant que le job n'est pas terminé) |
 
 Le front interroge cette route toutes les 2 s jusqu'à `succeeded` ou `failed`. Exemple d'erreur : « Le service d'IA est momentanément indisponible. Réessaie plus tard. » Aucun détail technique n'est exposé.
 
-| Code | Cas |
-| --- | --- |
-| `200` | L'objet « job » |
+| Code  | Cas                                            |
+| ----- | ---------------------------------------------- |
+| `200` | L'objet « job »                                |
 | `404` | Job inexistant ou appartenant à un autre élève |
 
 ### Quota de génération
@@ -649,11 +648,11 @@ Le front interroge cette route toutes les 2 s jusqu'à `succeeded` ou `failed`. 
 { "limit": 3, "used": 1, "remaining": 2, "external_processing": false }
 ```
 
-| Champ | Description |
-| --- | --- |
-| `limit` | Générations autorisées par jour, selon l'offre |
-| `used` | Générations du jour (depuis minuit, heure de Paris), hors échecs survenus avant l'appel au modèle |
-| `remaining` | `limit - used`, jamais négatif |
+| Champ                 | Description                                                                                                |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `limit`               | Générations autorisées par jour, selon l'offre                                                             |
+| `used`                | Générations du jour (depuis minuit, heure de Paris), hors échecs survenus avant l'appel au modèle          |
+| `remaining`           | `limit - used`, jamais négatif                                                                             |
 | `external_processing` | `true` si le cours est envoyé à un prestataire extérieur (Mistral), `false` avec le modèle local (ADR-034) |
 
 ### Cours : raison d'un échec d'analyse
@@ -661,3 +660,114 @@ Le front interroge cette route toutes les 2 s jusqu'à `succeeded` ou `failed`. 
 L'objet « cours » (`GET /api/v1/lockers/<id>/courses/`) contient maintenant `analysis_error` : vide, sauf si `analysis_status = "failed"`. Il contient alors un message destiné à l'élève, par exemple « Ce PDF semble être une image scannée : le texte ne peut pas être lu. » Les autres cas sont un PDF protégé par mot de passe, un fichier corrompu, ou un document de plus de 500 pages.
 
 La fiche produite est une fiche ordinaire (`GET /api/v1/sheets/<id>/`), avec `source: "ai"`. Elle se modifie et se supprime comme une fiche écrite à la main.
+
+## QCM (S10)
+
+Toutes les routes exigent une session (`403 not_authenticated` sinon). Les requêtes `POST` et `PUT` exigent aussi l'en-tête `X-CSRFToken`. Le casier, le QCM ou la tentative d'un autre élève répondent `404` (ADR-009).
+
+Ces routes remplacent celles prévues en S1 (`/quizzes/generate/`, `/quizzes/{id}/play/`, `/attempts/`…). **Aucune route de jeu ne renvoie les bonnes réponses avant la validation** (ADR-036).
+
+### Générer un QCM
+
+`POST /api/v1/lockers/<id>/quiz-generations/`
+
+```json
+{ "course_ids": [7, 9], "question_count": 5 }
+```
+
+Contrôles, dans l'ordre : casier à l'élève (`404`), données valides (`400` : de 1 à `max_courses` cours tous différents, nombre de questions entre `min_questions` et `max_questions`), cours tous dans ce casier (`400` sur `course_ids`), cours tous analysés (`409 course_not_ready`, avec le titre du cours dans le message), quota (`429 ai_quota_exceeded`).
+
+Réponse `202` : un job (format de la S9), avec en plus `quiz_id` une fois le job terminé.
+
+### Quota et limites
+
+`GET /api/v1/ai/quota/?kind=quiz`
+
+```json
+{
+  "limit": 3,
+  "used": 1,
+  "remaining": 2,
+  "external_processing": false,
+  "min_questions": 3,
+  "max_questions": 5,
+  "max_courses": 5
+}
+```
+
+Les trois derniers champs n'existent que pour `kind=quiz` : le front construit son formulaire avec (ADR-038). Sans `kind`, la route répond pour les fiches, comme en S9. Un `kind` inconnu répond `400`.
+
+### QCM d'un casier
+
+`GET /api/v1/lockers/<id>/quizzes/`
+
+```json
+[
+  {
+    "id": 4,
+    "title": "QCM Suites",
+    "question_count": 5,
+    "in_progress": false,
+    "last_attempt": { "id": 31, "score": 7.0, "max_score": 10 },
+    "created_at": "2026-12-30T10:00:00Z"
+  }
+]
+```
+
+### Jouer
+
+| Méthode | Route                                          | Réponse                                                                                                                                                                                              |
+| ------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/api/v1/quizzes/<id>/`                        | Questions et propositions (`id`, `label`), **sans** bonne réponse ni explication                                                                                                                     |
+| `POST`  | `/api/v1/quizzes/<id>/attempts/`               | `201` : nouvelle tentative ; `200` : la tentative en cours (reprise)                                                                                                                                 |
+| `PUT`   | `/api/v1/attempts/<id>/answers/<question_id>/` | Corps `{"choice_id": 1001}` ; `200` : état à jour ; `400` si la proposition n'appartient pas à la question ; `404` si la question n'est pas dans ce QCM ; `409 attempt_finished` après la validation |
+| `POST`  | `/api/v1/attempts/<id>/submit/`                | `200` : la correction. Valider deux fois renvoie le même résultat                                                                                                                                    |
+| `GET`   | `/api/v1/attempts/<id>/`                       | L'état pendant la tentative ; la correction une fois terminée                                                                                                                                        |
+
+État d'une tentative en cours :
+
+```json
+{
+  "id": 31,
+  "quiz_id": 4,
+  "question_count": 5,
+  "answers": { "101": 1001 },
+  "started_at": "2026-12-30T10:00:00Z",
+  "finished_at": null
+}
+```
+
+### Correction
+
+```json
+{
+  "id": 31,
+  "quiz_id": 4,
+  "quiz_title": "QCM Suites",
+  "locker_id": 1,
+  "score": 1.0,
+  "max_score": 3,
+  "percentage": 33,
+  "questions": [
+    {
+      "id": 101,
+      "statement": "…",
+      "choices": [{ "id": 1000, "label": "…" }],
+      "selected_choice_id": 1000,
+      "correct_choice_id": 1000,
+      "is_correct": true,
+      "explanation": "…",
+      "source": {
+        "course_id": 7,
+        "course_title": "Suites numériques",
+        "page": 2,
+        "url": "/api/v1/courses/7/file/#page=2"
+      }
+    }
+  ]
+}
+```
+
+- Une question sans réponse a `selected_choice_id: null` et compte faux.
+- `source` vaut `null` si le cours a été supprimé.
+- `percentage` est arrondi au-dessus à 0,5, comme dans le front.
