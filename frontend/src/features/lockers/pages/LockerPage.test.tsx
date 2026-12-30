@@ -12,7 +12,7 @@ import {
 } from "@/test/mockFetch";
 import { renderApp } from "@/test/renderApp";
 import { authenticatedSession } from "@/test/sessions";
-
+import { FINISHED_QUIZ, NEW_QUIZ, QUIZ_IN_PROGRESS } from "@/test/quizzes";
 afterEach(() => {
   vi.unstubAllGlobals();
   clearCsrfCookie();
@@ -22,6 +22,7 @@ type Options = {
   session?: unknown;
   courses?: unknown[];
   sheets?: unknown[];
+  quizzes?: unknown[];
   upload?: () => Response;
 };
 
@@ -29,6 +30,7 @@ function mockLocker({
   session = authenticatedSession(),
   courses = [SUITES_COURSE],
   sheets = [SUITES_SHEET],
+  quizzes = [],
   upload = () => jsonResponse(SUITES_COURSE, 201),
 }: Options = {}) {
   return mockFetch({
@@ -37,6 +39,7 @@ function mockLocker({
     "/lockers/1/courses/": (init) =>
       init?.method === "POST" ? upload() : jsonResponse(courses),
     "/lockers/1/sheets/": () => jsonResponse(sheets),
+    "/lockers/1/quizzes/": () => jsonResponse(quizzes),
   });
 }
 
@@ -218,6 +221,37 @@ describe("Locker page", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Nouvelle fiche" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lists the quizzes of the locker with their state in words", async () => {
+    mockLocker({ quizzes: [NEW_QUIZ, QUIZ_IN_PROGRESS, FINISHED_QUIZ] });
+    renderApp("/casiers/1");
+
+    expect(
+      await screen.findByText("5 questions · Pas encore fait"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("5 questions · En cours")).toBeInTheDocument();
+    expect(
+      screen.getByText("10 questions · Dernier score : 7 sur 10 (70 %)"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Commencer QCM Suites" }),
+    ).toHaveAttribute("href", "/qcm/4");
+    expect(
+      screen.getByRole("link", { name: "Reprendre QCM Séries" }),
+    ).toHaveAttribute("href", "/qcm/5");
+    expect(
+      screen.getByRole("link", { name: "Voir la correction de QCM Limites" }),
+    ).toHaveAttribute("href", "/qcm/tentatives/31");
+  });
+
+  it("says when the locker has no quiz yet", async () => {
+    mockLocker();
+    renderApp("/casiers/1");
+
+    expect(
+      await screen.findByText("Aucun QCM dans ce casier pour l'instant."),
     ).toBeInTheDocument();
   });
 

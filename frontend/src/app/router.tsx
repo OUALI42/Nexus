@@ -89,6 +89,12 @@ export const routes: RouteObject[] = [
               },
               { path: "/fiches/:sheetId/modifier", element: <EditSheetPage /> },
               { path: "/fiches/:sheetId", element: <SheetPage /> },
+              // temporary: replaced at steps 6 and 7.
+              { path: "/qcm/:quizId", element: <ComingSoonPage title="QCM" /> },
+              {
+                path: "/qcm/tentatives/:attemptId",
+                element: <ComingSoonPage title="Correction du QCM" />,
+              },
               ...placeholderRoutes,
               ...(import.meta.env.DEV
                 ? [{ path: "design", Component: DesignSystemPage }]

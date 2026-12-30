@@ -16,6 +16,7 @@ const JOB = {
   kind: "sheet_generation",
   error: "",
   sheet_id: null,
+  quiz_id: null,
   created_at: "2026-12-01T10:00:00Z",
   finished_at: null,
 };

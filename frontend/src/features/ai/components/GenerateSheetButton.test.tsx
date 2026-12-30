@@ -47,6 +47,7 @@ function mockGeneration({
     "/courses/7/sheet-generations/": start,
     [`/ai/jobs/${JOB_ID}/`]: () => jsonResponse(job),
     "/sheets/12/": () => jsonResponse(SUITES_SHEET_DETAIL),
+    "/lockers/1/quizzes/": () => jsonResponse([]),
   });
 }
 
