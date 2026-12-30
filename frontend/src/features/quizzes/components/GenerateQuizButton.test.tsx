@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -193,6 +193,25 @@ describe("Quiz generation", () => {
         { timeout: 5000 },
       ),
     ).toBeInTheDocument();
+  });
+
+  it("offers only the number of questions allowed by the server", async () => {
+    const user = userEvent.setup();
+    mockQuizGeneration({
+      quota: { ...QUOTA, min_questions: 3, max_questions: 6, max_courses: 5 },
+    });
+
+    await openDialog(user);
+    await screen.findByText("Il te reste 2 générations aujourd'hui (sur 3).");
+    const select = screen.getByRole("combobox", {
+      name: "Nombre de questions",
+    });
+
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["3", "4", "5", "6"]);
   });
 
   it("has no WCAG A/AA violations with the dialog open", async () => {

@@ -6,7 +6,7 @@ import pytest
 
 from apps.ai.course_text import ENVELOPE_TOKENS
 from apps.ai.llm import LLMInvalidOutput
-from apps.ai.prompts import current_prompt
+from apps.ai.prompts import current_prompt, load_prompt
 from apps.ai.quiz_generation import (
     CourseInput,
     build_quiz_request,
@@ -43,7 +43,13 @@ def build(courses, *, room=10_000, count=5):
 
 
 def test_the_quiz_prompt_is_versioned():
-    assert current_prompt("quiz_generation").id == "quiz_generation@v1"
+    assert current_prompt("quiz_generation").id == "quiz_generation@v2"
+
+
+def test_the_previous_quiz_prompt_stays_available():
+    # Quizzes made with v1 keep their traceability: a published version is
+    # never edited nor deleted.
+    assert "exactement 4 propositions" in load_prompt("quiz_generation", "v1").text
 
 
 def test_each_page_is_marked_with_its_course_and_page():

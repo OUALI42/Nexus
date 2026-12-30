@@ -19,8 +19,8 @@ import { useToast } from "@/shared/ui/toast/useToast";
 
 import {
   DEFAULT_QUESTION_COUNT,
-  QUESTION_COUNTS,
-  QUIZ_MAX_COURSES,
+  FALLBACK_LIMITS,
+  questionCountOptions,
 } from "../format";
 import { quizKeys } from "../hooks";
 import { quizPaths } from "../paths";
@@ -81,7 +81,7 @@ export function GenerateQuizButton({ lockerId, courses }: Props) {
   function generate() {
     setStartError(null);
     start.mutate(
-      { courseIds: selected, questionCount },
+      { courseIds: selected, questionCount: count },
       {
         onSuccess: (created) => {
           setJobId(created.id);
@@ -99,7 +99,12 @@ export function GenerateQuizButton({ lockerId, courses }: Props) {
 
   const running = jobId !== null && !isFinished(job.data);
   const remaining = quota.data?.remaining ?? 0;
-  const full = selected.length >= QUIZ_MAX_COURSES;
+  const minQuestions = quota.data?.minQuestions ?? FALLBACK_LIMITS.minQuestions;
+  const maxQuestions = quota.data?.maxQuestions ?? FALLBACK_LIMITS.maxQuestions;
+  const maxCourses = quota.data?.maxCourses ?? FALLBACK_LIMITS.maxCourses;
+  // The default (5) may be above a lower server limit.
+  const count = Math.min(Math.max(questionCount, minQuestions), maxQuestions);
+  const full = selected.length >= maxCourses;
 
   const footer =
     jobId === null ? (
@@ -143,7 +148,7 @@ export function GenerateQuizButton({ lockerId, courses }: Props) {
                 aria-describedby={hintId}
               >
                 <legend className="font-semibold">Cours à utiliser</legend>
-                <p id={hintId}>{QUIZ_MAX_COURSES} cours au maximum.</p>
+                <p id={hintId}>{maxCourses} cours au maximum.</p>
                 {courses.map((course) => {
                   const checked = selected.includes(course.id);
                   return (
@@ -172,17 +177,19 @@ export function GenerateQuizButton({ lockerId, courses }: Props) {
                 </label>
                 <select
                   id={countId}
-                  value={questionCount}
+                  value={count}
                   onChange={(event) => {
                     setQuestionCount(Number(event.target.value));
                   }}
                   className="min-h-tap rounded-control border border-line bg-surface px-3"
                 >
-                  {QUESTION_COUNTS.map((count) => (
-                    <option key={count} value={count}>
-                      {count}
-                    </option>
-                  ))}
+                  {questionCountOptions(minQuestions, maxQuestions).map(
+                    (option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ),
+                  )}
                 </select>
               </div>
 

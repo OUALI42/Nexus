@@ -285,6 +285,12 @@ CELERY_TASK_SOFT_TIME_LIMIT = 240
 CELERY_TASK_TIME_LIMIT = 300
 CELERY_TIMEZONE = TIME_ZONE
 
+# A task left unacknowledged (worker killed mid-task) is delivered again after
+# this delay. Redis's default is one hour: the job stayed "in progress" that
+# long (S10). Must stay above the longest task, or a task still running would
+# be delivered twice.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 1800}
+
 # AI sheet generation on a local CPU model takes minutes: it gets its own,
 # longer limits. Other tasks keep the global ones above.
 SHEET_GENERATION_SOFT_TIME_LIMIT = env.int(
@@ -314,6 +320,11 @@ MISTRAL_MODEL = env("MISTRAL_MODEL", default="mistral-small-latest")
 # Token caps per request: depend on the provider (a local CPU model is much slower).
 LLM_MAX_INPUT_TOKENS = env.int("LLM_MAX_INPUT_TOKENS", default=12_000)
 LLM_MAX_OUTPUT_TOKENS = env.int("LLM_MAX_OUTPUT_TOKENS", default=2_000)
+
+# Course text sent for a quiz. Fewer tokens than for a sheet: a handful of
+# questions does not need the whole budget, and a long input is slow to read
+# on a local CPU model (S10 step 8: 3,000 tokens + 6 questions > 300 s).
+QUIZ_MAX_INPUT_TOKENS = env.int("QUIZ_MAX_INPUT_TOKENS", default=LLM_MAX_INPUT_TOKENS)
 
 # Local LLM served by Ollama (free, data never leaves the machine).
 OLLAMA_URL = env("OLLAMA_URL", default="http://host.docker.internal:11434")

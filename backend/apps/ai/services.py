@@ -216,7 +216,7 @@ def run_quiz_generation(job_id: int) -> None:
     quiz_request = build_quiz_request(
         courses,
         question_count=question_count,
-        max_input_tokens=settings.LLM_MAX_INPUT_TOKENS,
+        max_input_tokens=settings.QUIZ_MAX_INPUT_TOKENS,
         max_output_tokens=quiz_output_tokens(question_count),
     )
     AIJob.objects.filter(pk=job_id).update(

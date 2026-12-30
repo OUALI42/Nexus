@@ -121,8 +121,11 @@ def test_slow_model_raises_timeout():
     def handler(request):
         raise httpx.ReadTimeout("too slow", request=request)
 
-    with pytest.raises(LLMTimeout):
+    with pytest.raises(LLMTimeout) as exc_info:
         make_client(handler).complete(REQUEST)
+
+    # Retrying would only double the wait on the same CPU.
+    assert exc_info.value.retryable is False
 
 
 def test_factory_builds_ollama_client(settings):

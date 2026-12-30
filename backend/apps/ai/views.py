@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -110,4 +111,9 @@ class GenerationQuotaView(APIView):
             "remaining": max(limit - used, 0),
             "external_processing": is_external_provider(),
         }
+        if kind == AIJob.Kind.QUIZ_GENERATION:
+            data["min_questions"] = settings.QUIZ_MIN_QUESTIONS
+            data["max_questions"] = settings.QUIZ_MAX_QUESTIONS
+            data["max_courses"] = settings.QUIZ_MAX_COURSES
+
         return Response(QuotaSerializer(data).data)

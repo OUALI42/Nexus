@@ -36,6 +36,10 @@ class QuotaSerializer(serializers.Serializer):
     used = serializers.IntegerField()
     remaining = serializers.IntegerField()
     external_processing = serializers.BooleanField()
+    # Quizzes only: the form is built from the server's limits.
+    min_questions = serializers.IntegerField(required=False)
+    max_questions = serializers.IntegerField(required=False)
+    max_courses = serializers.IntegerField(required=False)
 
 
 class QuizGenerationRequestSerializer(serializers.Serializer):

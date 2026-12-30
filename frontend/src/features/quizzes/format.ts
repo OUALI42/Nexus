@@ -1,10 +1,17 @@
 import type { QuizSummary } from "./api";
 
-// Same limits as the API (QUIZ_MAX_COURSES, QUIZ_MIN/MAX_QUESTIONS),
-// which checks them anyway.
-export const QUIZ_MAX_COURSES = 5;
-export const QUESTION_COUNTS = [3, 4, 5, 6, 7, 8, 9, 10];
+// Used only until the quota (which carries the server's limits) is loaded;
+// the "Générer le QCM" button stays disabled in the meantime anyway.
+export const FALLBACK_LIMITS = {
+  minQuestions: 3,
+  maxQuestions: 10,
+  maxCourses: 5,
+};
 export const DEFAULT_QUESTION_COUNT = 5;
+
+export function questionCountOptions(min: number, max: number): number[] {
+  return Array.from({ length: max - min + 1 }, (_, index) => min + index);
+}
 
 const number = new Intl.NumberFormat("fr-FR");
 

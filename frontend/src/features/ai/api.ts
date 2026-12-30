@@ -32,12 +32,19 @@ const quotaSchema = z
     used: z.number(),
     remaining: z.number(),
     external_processing: z.boolean(),
+    // Quizzes only.
+    min_questions: z.number().optional(),
+    max_questions: z.number().optional(),
+    max_courses: z.number().optional(),
   })
   .transform((quota) => ({
     limit: quota.limit,
     used: quota.used,
     remaining: quota.remaining,
     externalProcessing: quota.external_processing,
+    minQuestions: quota.min_questions,
+    maxQuestions: quota.max_questions,
+    maxCourses: quota.max_courses,
   }));
 
 export type GenerationQuota = z.output<typeof quotaSchema>;

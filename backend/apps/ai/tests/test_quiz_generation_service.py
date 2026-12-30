@@ -4,7 +4,7 @@ import pytest
 from django.urls import reverse
 
 from apps.ai import services
-from apps.ai.llm import LLMRejected, LLMInvalidOutput
+from apps.ai.llm import LLMInvalidOutput, LLMRejected
 from apps.ai.llm.base import LLMClient, LLMResponse
 from apps.ai.models import AIJob
 from apps.ai.quotas import reserve_generation
@@ -347,3 +347,16 @@ def test_the_quota_route_also_gives_the_quiz_quota(
     assert quiz["used"] == 1
     assert sheet["used"] == 0
     assert logged_client.get(reverse("ai:quota"), {"kind": "x"}).status_code == 400
+
+
+def test_the_quiz_limits_come_from_the_server(logged_client, locker, course, settings):
+    settings.QUIZ_MAX_QUESTIONS = 6
+
+    quota = logged_client.get(reverse("ai:quota"), {"kind": "quiz"}).json()
+    too_many = start(
+        logged_client, locker, {"course_ids": [course.pk], "question_count": 7}
+    )
+
+    assert (quota["min_questions"], quota["max_questions"]) == (3, 6)
+    assert "max_questions" not in logged_client.get(reverse("ai:quota")).json()
+    assert too_many.status_code == 400
