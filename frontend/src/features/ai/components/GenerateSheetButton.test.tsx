@@ -47,6 +47,7 @@ function mockGeneration({
     "/courses/7/sheet-generations/": start,
     [`/ai/jobs/${JOB_ID}/`]: () => jsonResponse(job),
     "/sheets/12/": () => jsonResponse(SUITES_SHEET_DETAIL),
+    "/lockers/1/quizzes/": () => jsonResponse([]),
   });
 }
 
@@ -74,10 +75,13 @@ describe("Sheet generation", () => {
     await user.click(screen.getByRole("button", { name: "Générer la fiche" }));
 
     expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Suites numériques : l'essentiel",
-      }),
+      await screen.findByRole(
+        "heading",
+        { level: 1, name: "Suites numériques : l'essentiel" },
+        // The longest path of the suite (dialog, quota, job, navigation, sheet):
+        // the default 1 s is not enough on a loaded machine or in CI.
+        { timeout: 8000 },
+      ),
     ).toBeInTheDocument();
     const starts = fetchMock.mock.calls.filter(
       ([, init]) => init?.method === "POST",

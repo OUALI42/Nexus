@@ -7,6 +7,7 @@ PROMPTS_DIR = Path(__file__).parent
 # A published version file is never edited: past generations must stay traceable.
 CURRENT_VERSIONS = {
     "sheet_generation": "v1",
+    "quiz_generation": "v2",
 }
 
 

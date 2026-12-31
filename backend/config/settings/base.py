@@ -265,6 +265,7 @@ DEMO_ACCOUNT_PASSWORD = env("DEMO_ACCOUNT_PASSWORD", default="")
 DEFAULT_MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 # Same idea for AI sheets: accounts without a subscription get the lowest limit.
 DEFAULT_DAILY_SHEET_GENERATIONS = 3
+DEFAULT_DAILY_QUIZ_GENERATIONS = 3
 
 
 # --- Celery (background tasks) -------------------------------------------
@@ -284,12 +285,28 @@ CELERY_TASK_SOFT_TIME_LIMIT = 240
 CELERY_TASK_TIME_LIMIT = 300
 CELERY_TIMEZONE = TIME_ZONE
 
+# A task left unacknowledged (worker killed mid-task) is delivered again after
+# this delay. Redis's default is one hour: the job stayed "in progress" that
+# long (S10). Must stay above the longest task, or a task still running would
+# be delivered twice.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 1800}
+
 # AI sheet generation on a local CPU model takes minutes: it gets its own,
 # longer limits. Other tasks keep the global ones above.
 SHEET_GENERATION_SOFT_TIME_LIMIT = env.int(
     "SHEET_GENERATION_SOFT_TIME_LIMIT", default=540
 )
 SHEET_GENERATION_TIME_LIMIT = env.int("SHEET_GENERATION_TIME_LIMIT", default=600)
+
+# Quizzes (S10). The generation may call the model twice (one retry if the
+# answer is invalid), hence longer limits than the sheets.
+QUIZ_MIN_QUESTIONS = 3
+QUIZ_MAX_QUESTIONS = env.int("QUIZ_MAX_QUESTIONS", default=10)
+QUIZ_MAX_COURSES = 5
+QUIZ_GENERATION_SOFT_TIME_LIMIT = env.int(
+    "QUIZ_GENERATION_SOFT_TIME_LIMIT", default=840
+)
+QUIZ_GENERATION_TIME_LIMIT = env.int("QUIZ_GENERATION_TIME_LIMIT", default=900)
 
 # --- LLM ------------------------------------------------------------------
 # "fake" by default: a missing setting never triggers a paid call.
@@ -303,6 +320,11 @@ MISTRAL_MODEL = env("MISTRAL_MODEL", default="mistral-small-latest")
 # Token caps per request: depend on the provider (a local CPU model is much slower).
 LLM_MAX_INPUT_TOKENS = env.int("LLM_MAX_INPUT_TOKENS", default=12_000)
 LLM_MAX_OUTPUT_TOKENS = env.int("LLM_MAX_OUTPUT_TOKENS", default=2_000)
+
+# Course text sent for a quiz. Fewer tokens than for a sheet: a handful of
+# questions does not need the whole budget, and a long input is slow to read
+# on a local CPU model (S10 step 8: 3,000 tokens + 6 questions > 300 s).
+QUIZ_MAX_INPUT_TOKENS = env.int("QUIZ_MAX_INPUT_TOKENS", default=LLM_MAX_INPUT_TOKENS)
 
 # Local LLM served by Ollama (free, data never leaves the machine).
 OLLAMA_URL = env("OLLAMA_URL", default="http://host.docker.internal:11434")

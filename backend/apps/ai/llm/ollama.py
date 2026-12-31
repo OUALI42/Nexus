@@ -18,6 +18,13 @@ logger = logging.getLogger(__name__)
 TEMPERATURE = 0.2
 
 
+class LocalModelTimeout(LLMTimeout):
+    """A local model that ran out of time will run out again on the same
+    machine: unlike a busy online provider, retrying only doubles the wait."""
+
+    retryable = False
+
+
 class OllamaClient(LLMClient):
     """Local model served by Ollama: no API key, course content stays on our machine."""
 
@@ -51,7 +58,7 @@ class OllamaClient(LLMClient):
             with httpx.Client(timeout=self.timeout, transport=self.transport) as client:
                 response = client.post(self.url, json=payload)
         except httpx.TimeoutException as exc:
-            raise LLMTimeout("ollama timeout") from exc
+            raise LocalModelTimeout("ollama timeout") from exc
         except httpx.TransportError as exc:
             raise LLMUnavailable("ollama unreachable") from exc
 

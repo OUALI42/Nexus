@@ -11,6 +11,7 @@ import { CourseUploader } from "../components/CourseUploader";
 import { LockerBadge } from "../components/LockerBadge";
 import { courseCountLabel } from "../format";
 import { useCourses, useLocker } from "../hooks";
+import { LockerQuizzes } from "@/features/quizzes/components/LockerQuizzes";
 
 const BACK_LINK = "inline-flex min-h-tap items-center gap-2 self-start";
 
@@ -123,6 +124,7 @@ function LockerContent({ lockerId }: { lockerId: number }) {
           </section>
 
           <LockerSheets lockerId={lockerId} />
+          <LockerQuizzes lockerId={lockerId} courses={courses.data ?? []} />
         </>
       )}
     </div>

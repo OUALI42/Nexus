@@ -48,19 +48,20 @@ export function Button({
       className={cx(BASE, VARIANTS[variant], SIZES[size], className)}
       {...props}
     >
-      {isLoading && (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          className="size-5 animate-spin"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={3}
-        >
-          <path d="M12 3a9 9 0 1 1-9 9" strokeLinecap="round" />
-        </svg>
-      )}
-      {children}
+      {/* Always rendered, only hidden: React never inserts or removes a node
+          next to the label, which breaks when a browser translation or an
+          extension has replaced that label (insertBefore error). */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className={cx("size-5 animate-spin", !isLoading && "hidden")}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={3}
+      >
+        <path d="M12 3a9 9 0 1 1-9 9" strokeLinecap="round" />
+      </svg>
+      <span className="inline-flex items-center gap-2">{children}</span>
     </button>
   );
 }

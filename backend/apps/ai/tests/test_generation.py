@@ -142,7 +142,7 @@ def test_another_students_course_cannot_be_used(logged_client, other_user):
 
 
 def test_the_daily_quota_is_enforced(logged_client, verified_user, monkeypatch):
-    monkeypatch.setattr(quotas, "daily_sheet_limit", lambda user: 0)
+    monkeypatch.setattr(quotas, "daily_limit", lambda user, kind: 0)
 
     response = start(logged_client, make_course(verified_user))
 

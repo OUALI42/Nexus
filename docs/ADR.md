@@ -1,23 +1,24 @@
 # Architecture Decision Records — Nexus
+
 **Statut : remplacé par l'ADR-013.**
 
 Chaque entrée suit le format : **Contexte → Décision → Alternatives écartées → Conséquences**.
 Statuts possibles : `Accepté`, `Proposé`, `Remplacé par ADR-XXX`.
 
-| #   | Décision                                   | Statut   |
-|-----|--------------------------------------------|----------|
-| 001 | Monorepo + Docker Compose                  | Accepté  |
-| 002 | Authentification JWT (refresh en cookie)   | Accepté  |
-| 003 | Traitements asynchrones avec Celery        | Accepté  |
-| 004 | Base vectorielle Qdrant                    | Accepté  |
-| 005 | Fournisseur IA Mistral, derrière une abstraction | Accepté |
-| 006 | Export PDF avec WeasyPrint                 | Accepté  |
-| 007 | Stockage des fichiers via django-storages  | Accepté  |
-| 008 | Quotas par offre, en crédits IA            | Accepté  |
+| #   | Décision                                          | Statut  |
+| --- | ------------------------------------------------- | ------- |
+| 001 | Monorepo + Docker Compose                         | Accepté |
+| 002 | Authentification JWT (refresh en cookie)          | Accepté |
+| 003 | Traitements asynchrones avec Celery               | Accepté |
+| 004 | Base vectorielle Qdrant                           | Accepté |
+| 005 | Fournisseur IA Mistral, derrière une abstraction  | Accepté |
+| 006 | Export PDF avec WeasyPrint                        | Accepté |
+| 007 | Stockage des fichiers via django-storages         | Accepté |
+| 008 | Quotas par offre, en crédits IA                   | Accepté |
 | 009 | Conventions API (versioning, erreurs, pagination) | Accepté |
-| 010 | MySQL 8.4, InnoDB, utf8mb4                 | Accepté  |
-| 011 | Suppression physique et cascade RGPD       | Accepté  |
-| 012 | Cible de déploiement                       | Proposé  |
+| 010 | MySQL 8.4, InnoDB, utf8mb4                        | Accepté |
+| 011 | Suppression physique et cascade RGPD              | Accepté |
+| 012 | Cible de déploiement                              | Proposé |
 
 ---
 
@@ -29,6 +30,7 @@ Statuts possibles : `Accepté`, `Proposé`, `Remplacé par ADR-XXX`.
 `db` (MySQL 8.4), `redis`, `qdrant`, `backend`, `worker`, `beat`, `frontend`.
 
 **Alternatives écartées.**
+
 - Deux dépôts séparés : synchronisation des versions front/back et des PR plus lourde pour une seule personne.
 - Installation locale de chaque service : environnement non reproductible et difficile à faire tourner le jour du jury.
 
@@ -41,6 +43,7 @@ Statuts possibles : `Accepté`, `Proposé`, `Remplacé par ADR-XXX`.
 **Contexte.** SPA React consommant une API REST. Il faut se protéger du vol de jeton par XSS et garder une API réutilisable par une future app mobile.
 
 **Décision.**
+
 - `djangorestframework-simplejwt`.
 - **Access token** : durée de vie de 15 min, conservé **en mémoire** côté front (jamais dans `localStorage`), envoyé dans `Authorization: Bearer`.
 - **Refresh token** : durée de vie de 7 jours, stocké dans un cookie `httpOnly`, `Secure` et `SameSite=Lax`, limité au chemin `/api/v1/auth/`. Rotation à chaque utilisation et blacklist (`token_blacklist`) au logout.
@@ -48,6 +51,7 @@ Statuts possibles : `Accepté`, `Proposé`, `Remplacé par ADR-XXX`.
 - Hachage des mots de passe avec **Argon2** (`argon2-cffi`).
 
 **Alternatives écartées.**
+
 - Sessions Django + CSRF : solution tout aussi sûre pour un front sur le même domaine, mais moins adaptée à un client mobile.
 - JWT dans `localStorage` : lisible par n'importe quel script injecté (XSS).
 
@@ -63,6 +67,7 @@ Statuts possibles : `Accepté`, `Proposé`, `Remplacé par ADR-XXX`.
 Chaque traitement IA crée une ligne `AIJob`. L'API répond **`202 Accepted`** avec l'id du job, et le front interroge `GET /ai-jobs/{id}/` (polling).
 
 **Alternatives écartées.**
+
 - Appels synchrones : timeouts HTTP et workers web bloqués.
 - Django-Q2 / Huey / RQ : plus légers, mais Celery est le standard de l'écosystème Django, le mieux documenté et le plus facile à défendre.
 - WebSockets (Channels) pour le suivi en temps réel : complexité supérieure. Le polling suffit pour le MVP et pourra évoluer plus tard.
@@ -78,6 +83,7 @@ Chaque traitement IA crée une ligne `AIJob`. L'API répond **`202 Accepted`** a
 **Décision.** Qdrant dans un conteneur dédié. Les **chunks** (texte et métadonnées) sont stockés dans MySQL (`documents_chunk`) et leur **vecteur** dans Qdrant, avec le même identifiant. Le payload Qdrant contient `user_id`, `document_id` et `subject_id`, et **chaque recherche est filtrée par `user_id`** pour isoler les données des utilisateurs.
 
 **Alternatives écartées.**
+
 - PostgreSQL + pgvector : solution excellente, mais elle obligerait à changer de SGBD alors que MySQL est imposé ou retenu.
 - ChromaDB : plus simple, mais moins robuste en mode serveur persistant.
 - Vecteurs stockés en JSON dans MySQL avec similarité calculée en Python : ne tient pas la charge.
@@ -87,11 +93,13 @@ Chaque traitement IA crée une ligne `AIJob`. L'API répond **`202 Accepted`** a
 ---
 
 ## ADR-005 — Fournisseur IA : Mistral, derrière une couche d'abstraction
+
 **Statut :** accepté, modifié par l'ADR-031 (modèle local pour la démonstration, Mistral conservé pour la production).
 
 **Contexte.** Les données traitées sont des cours et des bulletins d'étudiants. Le projet s'inscrit dans une démarche de numérique responsable et de RGPD, avec un budget étudiant.
 
 **Décision.** Mistral AI, pour les modèles de chat et d'embeddings (`mistral-embed`).
+
 - Entreprise européenne, hébergement dans l'UE : argument RGPD fort pour des données d'élèves, souvent mineurs.
 - Très bonnes performances en français.
 - Une seule API pour la génération et les embeddings.
@@ -99,6 +107,7 @@ Chaque traitement IA crée une ligne `AIJob`. L'API répond **`202 Accepted`** a
 Tout le code métier passe par une interface `AIProvider` (`apps/ai/providers/`) : `generate()`, `embed()`. Changer de fournisseur revient à écrire un nouvel adaptateur.
 
 **Alternatives écartées.**
+
 - OpenAI / Anthropic : qualité de raisonnement parfois supérieure, mais transferts hors UE à justifier.
 - Modèle local (Ollama) : pas de coût par appel, mais exigeant en matériel serveur et moins bon en qualité.
 
@@ -113,6 +122,7 @@ Tout le code métier passe par une interface `AIProvider` (`apps/ai/providers/`)
 **Décision.** WeasyPrint convertit en PDF un template Django HTML/CSS. Le PDF est généré **à la demande** (`GET /sheets/{id}/pdf/`) et n'est pas stocké.
 
 **Alternatives écartées.**
+
 - ReportLab : API bas niveau, mise en page codée à la main.
 - Export côté navigateur (`window.print`, jsPDF) : rendu inégal selon les navigateurs.
 
@@ -125,9 +135,10 @@ Tout le code métier passe par une interface `AIProvider` (`apps/ai/providers/`)
 **Contexte.** Les utilisateurs déposent des cours et des bulletins (données personnelles). La cible de déploiement n'est pas encore choisie.
 
 **Décision.**
+
 - Abstraction `django-storages` : volume Docker local en développement, stockage objet compatible S3 hébergé dans l'UE en production. Changer de backend ne demande qu'une modification de configuration.
 - **Aucun fichier public** : téléchargement via `GET /documents/{id}/download/`, qui vérifie le propriétaire (stream du fichier en local, URL pré-signée de courte durée en S3).
-- Validation à l'upload : type réel détecté par les *magic bytes* (`python-magic`), liste blanche (PDF, DOCX, TXT, PNG, JPG), taille maximale selon l'offre. Le fichier est renommé avec un UUID ; le nom d'origine n'est conservé qu'en base.
+- Validation à l'upload : type réel détecté par les _magic bytes_ (`python-magic`), liste blanche (PDF, DOCX, TXT, PNG, JPG), taille maximale selon l'offre. Le fichier est renommé avec un UUID ; le nom d'origine n'est conservé qu'en base.
 - Empreinte `sha256` pour détecter les doublons.
 
 **Conséquences.** Le quota de stockage est calculé à partir de `SUM(size_bytes)` des documents de l'utilisateur.
@@ -139,6 +150,7 @@ Tout le code métier passe par une interface `AIProvider` (`apps/ai/providers/`)
 **Contexte.** Le modèle économique prévoit trois paliers (Basique 0 €, Intermédiaire 4,99 €, Premium 9,99 €/mois). Chaque appel IA a un coût réel.
 
 **Décision.**
+
 - Table `billing_plan` contenant les limites, et `billing_subscription` (une par utilisateur).
 - Consommation IA exprimée en **crédits** : chaque type de job a un coût (message de chat = 1, fiche = 5, QCM = 5). Consommation du mois = `SUM(AIJob.cost)` pour le mois courant, hors jobs échoués.
 - Le quota est vérifié **avant** la mise en file du job. En cas de dépassement : `403` avec le code `quota_exceeded`.
@@ -146,7 +158,7 @@ Tout le code métier passe par une interface `AIProvider` (`apps/ai/providers/`)
 - Valeurs initiales provisoires :
 
 | Offre         | Stockage | Taille max/fichier | Crédits IA/mois |
-|---------------|----------|--------------------|-----------------|
+| ------------- | -------- | ------------------ | --------------- |
 | Basique       | 500 Mo   | 10 Mo              | 30              |
 | Intermédiaire | 5 Go     | 25 Mo              | 300             |
 | Premium       | 20 Go    | 50 Mo              | 1 500           |
@@ -160,6 +172,7 @@ Tout le code métier passe par une interface `AIProvider` (`apps/ai/providers/`)
 ## ADR-009 — Conventions API
 
 **Décision.**
+
 - Préfixe versionné `/api/v1/`.
 - **Format d'erreur unique** pour toutes les erreurs, via un exception handler DRF personnalisé (voir `API.md`).
 - **Pagination** `PageNumberPagination` : `?page=` et `?page_size=` (20 par défaut, 100 au maximum).
@@ -181,14 +194,15 @@ Tout le code métier passe par une interface `AIProvider` (`apps/ai/providers/`)
 **Contexte.** Le RGPD impose le droit à l'effacement.
 
 **Décision.**
-- Suppression physique, sans *soft delete*.
+
+- Suppression physique, sans _soft delete_.
 - Supprimer un utilisateur supprime en cascade toutes ses données. Un signal `post_delete` déclenche le nettoyage des fichiers du stockage et des vecteurs Qdrant (Django ne supprime pas les fichiers tout seul).
 - Supprimer une **matière** ne détruit **jamais** de contenu : documents, fiches, QCM et événements passent en « non classé » (`SET_NULL`).
 - Django applique les cascades au niveau de l'ORM : toujours supprimer via l'ORM, jamais en SQL brut.
 
 ---
 
-## ADR-012 — Cible de déploiement *(Proposé)*
+## ADR-012 — Cible de déploiement _(Proposé)_
 
 **Contexte.** Pas encore décidée.
 
@@ -209,11 +223,13 @@ httpOnly, `SameSite=Lax`, `Secure` en production. Jeton CSRF transmis dans l'en-
 `GET /api/v1/auth/csrf/`.
 
 **Alternatives écartées.**
+
 - JWT + refresh token en cookie : même protection contre le XSS sur une origine
   unique, mais complexité supplémentaire (rotation, liste noire, révocation).
 - JWT stocké en localStorage : vulnérable au vol de jeton par XSS.
 
 **Conséquences.**
+
 - Révocation immédiate : supprimer la session déconnecte l'utilisateur.
 - Pas de CORS nécessaire : django-cors-headers n'est pas installé.
 - DRF n'impose le CSRF qu'aux utilisateurs authentifiés : les vues de connexion et
@@ -221,7 +237,6 @@ httpOnly, `SameSite=Lax`, `Secure` en production. Jeton CSRF transmis dans l'en-
   login CSRF).
 - Une future application mobile nécessiterait un mécanisme par jeton
   supplémentaire, qui fera l'objet d'un nouvel ADR.
-
 
   ## ADR-014 — Tailwind CSS v4 et tokens de design à deux thèmes
 
@@ -233,6 +248,7 @@ un choix mémorisé. La maquette définit la palette (bleu nuit, indigo, violet 
 la typographie (Manrope) et les formes.
 
 **Décision.**
+
 - Tailwind CSS v4, configuré directement en CSS (`@theme`), sans fichier de configuration JavaScript.
 - Les couleurs sont des variables CSS déclarées une seule fois avec `light-dark(<clair>, <sombre>)`,
   puis exposées à Tailwind par `@theme inline`. Le thème actif dépend de `color-scheme` :
@@ -244,6 +260,7 @@ la typographie (Manrope) et les formes.
 - Manrope est auto-hébergée (Fontsource) au lieu d'être chargée depuis Google Fonts.
 
 **Alternatives écartées.**
+
 - CSS Modules : aucune dépendance, mais une feuille de style par composant et une
   cohérence plus difficile à garantir sur un projet mené seul.
 - Variante `dark:` de Tailwind dans chaque composant : chaque couleur serait écrite
@@ -254,6 +271,7 @@ la typographie (Manrope) et les formes.
   européenne retenue pour le RGPD (ADR-005).
 
 **Conséquences.**
+
 - Un composant écrit `bg-surface` et fonctionne dans les deux thèmes sans code supplémentaire.
 - Une couleur ajoutée sans paire de contraste testée n'est pas vérifiée : toute nouvelle
   combinaison texte/fond doit être ajoutée à `tokens.test.ts`.
@@ -270,6 +288,7 @@ la typographie (Manrope) et les formes.
 au clavier et une page active signalée autrement que par la couleur.
 
 **Décision.**
+
 - Chaque composant repose d'abord sur l'élément HTML natif qui porte déjà la sémantique :
   `<button>`, `<input>` et `<label>`, `<dialog>` ouvert par `showModal()`, régions
   `role="status"` et `role="alert"`, boutons radio pour le choix du thème.
@@ -284,19 +303,20 @@ au clavier et une page active signalée autrement que par la couleur.
   protocole manuel documenté dans `docs/ACCESSIBILITY.md`.
 
 **Alternatives écartées.**
+
 - Bibliothèques de composants sans style (Radix UI, React Aria) : très robustes, mais
   une dépendance supplémentaire pour quatre composants que le HTML natif couvre en grande partie.
 - Modale construite sur une `<div>` : inertie de la page, Échap et annonce du rôle
   seraient à recoder entièrement.
 
 **Conséquences.**
+
 - Moins de code et de dépendances, et un comportement familier aux utilisateurs de
   technologies d'assistance.
 - Une modale ouverte passe au-dessus de tout, toasts compris : un toast de confirmation
   doit être affiché après la fermeture de la modale.
 - Des composants plus complexes (liste déroulante avec recherche, sélecteur de date)
   pourront justifier une bibliothèque comme React Aria, via un nouvel ADR.
-
 
 ## ADR-016 — Vérification de l'e-mail par jeton haché, à usage unique et expirant
 
@@ -306,6 +326,7 @@ au clavier et une page active signalée autrement que par la couleur.
 et expirant.
 
 **Décision.**
+
 - Un jeton aléatoire de 256 bits est généré avec le module `secrets`. Seule son empreinte
   SHA-256 est stockée en base ; le jeton en clair n'existe que dans l'e-mail.
 - Le jeton expire au bout de 24 heures. Il est marqué comme utilisé lors de la vérification,
@@ -317,6 +338,7 @@ et expirant.
 - Le renvoi d'un lien répond de la même façon, que l'adresse existe ou non.
 
 **Alternatives écartées.**
+
 - Jeton signé sans stockage (`PasswordResetTokenGenerator` de Django) : pas de trace en
   base, révocation des anciens liens et usage unique moins explicites.
 - Hachage du jeton avec Argon2 : inutile pour une valeur aléatoire de 256 bits, et
@@ -325,6 +347,7 @@ et expirant.
   ouvrent les liens et consommeraient le jeton à la place de l'utilisateur.
 
 **Conséquences.**
+
 - Une fuite de la base ne permet pas de valider le compte d'un autre utilisateur.
 - L'envoi de l'e-mail ralentit la requête d'inscription : il passera par une tâche Celery
   lorsque Celery sera en place.
@@ -338,6 +361,7 @@ et expirant.
 consentement RGPD dont la date et la version sont enregistrées.
 
 **Décision.**
+
 - L'inscription ne demande que l'e-mail, le mot de passe, le nom d'utilisateur et la
   filière. Le prénom et le nom deviennent facultatifs (principe de minimisation du RGPD).
 - Le profil (`Profile`) porte le nom d'utilisateur, unique sans tenir compte de la casse,
@@ -350,11 +374,13 @@ consentement RGPD dont la date et la version sont enregistrées.
   une inscription faite avec une version périmée est refusée.
 
 **Alternatives écartées.**
+
 - Champ `plan` dans `Profile` : duplication de l'abonnement, avec un risque d'incohérence.
 - Date et version du consentement en champs de `Profile` : l'historique des versions
   acceptées serait perdu à chaque mise à jour de la politique.
 
 **Conséquences.**
+
 - Une nouvelle version de
 
 ## ADR-018 — Connexion : protection contre les attaques et conditions d'accès
@@ -365,6 +391,7 @@ consentement RGPD dont la date et la version sont enregistrées.
 blocage temporaire après 5 échecs avec un message neutre, et la journalisation des tentatives.
 
 **Décision.**
+
 - django-axes bloque le couple **e-mail + adresse IP** pendant 15 minutes après 5 échecs.
   Le compteur est remis à zéro après une connexion réussie. L'e-mail est mis en minuscules
   avant la vérification, pour qu'une variation de casse ne crée pas un second compteur.
@@ -379,12 +406,14 @@ blocage temporaire après 5 échecs avec un message neutre, et la journalisation
 - Les vues de connexion et de déconnexion imposent la protection CSRF (engagement de l'ADR-013).
 
 **Alternatives écartées.**
+
 - Blocage par e-mail seul : n'importe qui pourrait bloquer le compte d'un autre utilisateur.
 - Blocage par IP seule : bloquerait tous les utilisateurs d'un même réseau (lycée, CDI).
 - Connexion autorisée avec un e-mail non vérifié : la récupération de mot de passe, qui
   repose sur l'adresse, ne serait pas fiable.
 
 **Conséquences.**
+
 - Un attaquant qui change d'adresse IP à chaque essai n'est pas arrêté par axes ; la
   limitation de débit de DRF et les règles de mot de passe de la S4 compensent.
 - Les journaux d'axes doivent être purgés régulièrement (`axes_reset_logs`), avec Celery.
@@ -398,6 +427,7 @@ blocage temporaire après 5 échecs avec un message neutre, et la journalisation
 serveur, et une déconnexion automatique après inactivité, avec un avertissement.
 
 **Décision.**
+
 - Côté serveur : expiration glissante de 30 minutes (`SESSION_SAVE_EVERY_REQUEST`).
   Les sessions sont stockées dans Redis avec une copie en base (`cached_db`).
 - Côté front : un minuteur mesure l'inactivité réelle de l'utilisateur (clic, frappe,
@@ -409,6 +439,7 @@ serveur, et une déconnexion automatique après inactivité, avec un avertisseme
 - La déconnexion supprime la session côté serveur, puis vide le cache du front.
 
 **Alternatives écartées.**
+
 - Expiration côté serveur seule : les requêtes automatiques du front prolongeraient une
   session alors que personne n'est devant l'écran.
 - Minuteur côté front seul : inopérant quand l'onglet est fermé ou l'ordinateur en veille.
@@ -416,6 +447,7 @@ serveur, et une déconnexion automatique après inactivité, avec un avertisseme
   repose donc sur l'heure réelle.
 
 **Conséquences.**
+
 - L'avertissement satisfait le critère WCAG 2.2.1 (réglage du délai).
 - La session n'a pas de durée maximale absolue : une utilisation continue n'impose jamais
   de reconnexion.
@@ -429,6 +461,7 @@ serveur, et une déconnexion automatique après inactivité, avec un avertisseme
 l'application sans passer par l'inscription, sans jamais exposer de mot de passe dans le dépôt.
 
 **Décision.**
+
 - Une commande `manage.py seed_demo` crée 3 élèves (adresses en `.test`, domaine réservé),
   leurs casiers et des cours au format PDF générés par la commande.
 - Elle est relançable : chaque élément est recherché avant d'être créé. L'option `--reset`
@@ -442,6 +475,7 @@ l'application sans passer par l'inscription, sans jamais exposer de mot de passe
   réactivent pour qu'il reste vérifié.
 
 **Alternatives écartées.**
+
 - Fixtures Django (`loaddata`) : mots de passe hachés figés dans le dépôt, fichiers PDF à
   versionner, et aucune protection contre une exécution en production.
 - Test sur `DEBUG` seul : une seule erreur de configuration suffirait à créer des comptes
@@ -449,6 +483,7 @@ l'application sans passer par l'inscription, sans jamais exposer de mot de passe
 - Mot de passe par défaut dans le code : connu de quiconque lit le dépôt.
 
 **Conséquences.**
+
 - Les cours de démo passent la vérification de signature PDF prévue en S7.
 - La S7 devra compléter les données de démo avec les icônes des casiers.
 
@@ -573,7 +608,6 @@ La création d'un casier (nom, couleur, icône) et le dépôt d'un cours doivent
 - **Boutons personnalisés avec `role="radio"`** : il faudrait recoder la navigation aux flèches et la gestion du focus.
 - **Bibliothèque de composants** : une dépendance de plus pour deux groupes de boutons radio.
 
-
 ## ADR-025 — Contenu des fiches en HTML riche, édité avec TipTap
 
 - **Date** : 25/11/2026
@@ -680,7 +714,6 @@ Le modèle de la S1 permettait une fiche sans casier (`subject` facultatif, `SET
 
 - **Sauvegarde automatique** : confortable, mais elle demande de gérer les conflits, les requêtes en série et l'état « en cours d'enregistrement ». À envisager dans une version suivante.
 
-
 ---
 
 ## ADR-029 — Mise en œuvre des tâches de fond
@@ -768,13 +801,13 @@ L'ADR-005 prévoyait l'API de Mistral. À l'essai, l'offre gratuite de La Platef
 - **Choix du fournisseur** par `LLM_PROVIDER` (`fake` par défaut : une configuration oubliée ne déclenche jamais d'appel réel). `get_llm_client()` est le seul endroit qui connaît les fournisseurs.
 - **Modèle local : `qwen2.5:3b`**, servi par Ollama installé sur la machine hôte, joint depuis Docker par `host.docker.internal:11434`. Choisi après un essai sur la machine de développement (i5-1235U, 16 Go, sans GPU utilisable) :
 
-| Mesure | qwen2.5:3b | mistral 7B |
-| --- | --- | --- |
-| Lecture du prompt | 44 tokens/s | 20 tokens/s |
-| Génération | 11,4 tokens/s | 5,1 tokens/s |
-| Chargement à froid | 6 s | 31 s |
-| Format JSON demandé | Respecté | Non respecté |
-| Exactitude | Aucune invention | Trois erreurs mathématiques |
+| Mesure              | qwen2.5:3b       | mistral 7B                  |
+| ------------------- | ---------------- | --------------------------- |
+| Lecture du prompt   | 44 tokens/s      | 20 tokens/s                 |
+| Génération          | 11,4 tokens/s    | 5,1 tokens/s                |
+| Chargement à froid  | 6 s              | 31 s                        |
+| Format JSON demandé | Respecté         | Non respecté                |
+| Exactitude          | Aucune invention | Trois erreurs mathématiques |
 
 - **Réglages locaux** : `num_ctx = 8192` (le contexte par défaut d'Ollama tronque les longs prompts sans prévenir), timeout de 300 s, `format: "json"`, température 0,2.
 - **Erreurs typées** : `LLMTimeout`, `LLMRateLimited`, `LLMUnavailable` (réessayables), `LLMRejected`, `LLMInvalidOutput` (définitives). Jusqu'à 3 tentatives, avec attente de 1 s puis 2 s plus un aléa, et respect de `Retry-After`.
@@ -887,3 +920,157 @@ Le projet exige une mention claire quand un document est envoyé à l'IA (RGPD :
 
 - **Texte fixe dans le front** : faux dès que `LLM_PROVIDER` change.
 - **Endpoint dédié** : un appel de plus, alors que la fenêtre charge déjà le quota.
+
+---
+
+## ADR-035 — Un QCM, une seule bonne réponse, garantie par la base
+
+- **Date** : 30/12/2026
+- **Statut** : Acceptée
+- **Story** : S10
+
+### Contexte
+
+Le modèle de la S1 prévoyait des questions à choix multiples et confiait toutes les règles de cohérence au service. La S10 impose une seule bonne réponse par question et la possibilité de quitter puis reprendre un QCM.
+
+### Décision
+
+- **Un QCM appartient à un casier** (`subject` obligatoire, `CASCADE`), comme les fiches (ADR-027). L'élève choisit les cours dans ce casier.
+- **Le type `multiple` est supprimé.** MySQL refuse lui-même une deuxième bonne réponse : comme il ne connaît pas les index partiels, on indexe l'expression `CASE WHEN is_correct THEN question_id END`. Les mauvaises réponses valent `NULL`, et un index unique accepte autant de `NULL` qu'on veut.
+- **« Au moins une » bonne réponse** concerne plusieurs lignes : `quizzes/services.py` la vérifie avant d'écrire, et la création du QCM est atomique.
+- **Une seule tentative en cours** par élève et par QCM, avec la même technique : `(quiz, user, CASE WHEN finished_at IS NULL THEN 1 END)`. Reprendre n'est jamais ambigu, et un double clic sur « Commencer » relit la tentative créée par le premier.
+- **La réponse donnée** est une clé étrangère `selected_choice`, vide quand la question n'a pas de réponse.
+- **Chaque question garde sa source** (`source_document`, `source_page`). Le lien disparaît (`SET_NULL`) si le cours est supprimé ; la question reste.
+
+### Conséquences
+
+- Deux tests prouvent que MySQL applique réellement ces index (deuxième bonne réponse refusée, deuxième tentative en cours refusée).
+- Les index sur expression demandent MySQL 8.0.13 ou plus (le projet est en 8.4).
+
+### Alternatives écartées
+
+- **Contrainte conditionnelle de Django** (`UniqueConstraint(condition=…)`) : ignorée sur MySQL, avec un simple avertissement.
+- **Vérification seulement dans le service** : deux requêtes simultanées pourraient passer entre les mailles.
+- **Garder `multiple`** : contraire au critère de la story, et une source de bugs inutile.
+
+---
+
+## ADR-036 — Les bonnes réponses ne quittent le serveur qu'après la validation
+
+- **Date** : 30/12/2026
+- **Statut** : Acceptée
+- **Story** : S10
+
+### Contexte
+
+Le front est entièrement sous le contrôle de l'élève : tout ce que l'API envoie est lisible dans les outils du navigateur. Masquer la bonne réponse en CSS ou en JavaScript ne protégerait rien.
+
+### Décision
+
+- **Deux familles de serializers.** Ceux du jeu (`QuizPlaySerializer`, `AttemptStateSerializer`) n'ont **aucun champ** capable de porter la réponse : ni `is_correct`, ni explication. `AttemptResultSerializer` n'est utilisé que pour une tentative terminée.
+- `GET /attempts/<id>/` renvoie l'état pendant la tentative, et la correction seulement une fois terminée.
+- **Chaque réponse est enregistrée dès qu'elle est choisie** (`PUT`), et la route renvoie l'état à jour. La validation fige les points (`submit`), et une réponse après la validation est refusée (`409 attempt_finished`).
+- Les tests lisent le **texte brut** des réponses JSON de jeu et vérifient qu'aucun nom de champ ni aucun contenu d'explication n'y apparaît.
+
+### Conséquences
+
+- Quitter et reprendre fonctionne sans aucun stockage dans le navigateur.
+- Le score est calculé par le serveur, jamais par le front. Le pourcentage est arrondi « au-dessus à 0,5 », comme `Math.round` (le `round()` de Python arrondit au pair : 5/8 donnait 62 % d'un côté et 63 % de l'autre).
+
+### Alternatives écartées
+
+- **Envoyer tout le QCM et corriger dans le navigateur** : la triche se ferait en un clic.
+- **Champ `is_correct` retiré au cas par cas** : un oubli suffirait.
+
+---
+
+## ADR-037 — Génération d'un QCM à partir de plusieurs cours
+
+- **Date** : 30/12/2026
+- **Statut** : Acceptée
+- **Story** : S10
+
+### Contexte
+
+L'élève choisit de 1 à 5 cours d'un casier et le nombre de questions. Le format doit être validé par un schéma, avec une relance si la réponse est invalide.
+
+### Décision
+
+- **Code de sécurité partagé** avec la fiche (`apps/ai/course_text.py`) : neutralisation des balises, délimiteur aléatoire, lecture du JSON. Il n'est écrit qu'une fois.
+- **Budget partagé entre les cours**, par pages entières. Chaque cours reçoit `reste / cours restants` : la part inutilisée d'un cours court va aux suivants.
+- **Repères `[Cours N — Page P]`.** Le modèle ne voit jamais un identifiant de la base, et la correspondance reste côté serveur. Une source citée par le modèle n'est gardée que si ce cours et cette page ont vraiment été envoyés.
+- **Schéma strict** : exactement N questions (les questions en trop sont ignorées), 4 propositions toutes différentes, indice de la bonne réponse entre 0 et 3.
+- **Mélange côté serveur** (`secrets.SystemRandom`) : un modèle met volontiers la bonne réponse en premier.
+- **Une relance** quand la réponse est invalide, qu'elle soit mal formée ou **coupée par la limite de tokens**. Les tokens des deux appels sont comptés.
+- **L'écriture passe par `quizzes/services.py`** et non par l'application `ai` : c'est la règle de l'architecture, que la S9 ne respectait pas pour les fiches.
+
+### Conséquences
+
+- Un QCM échoué après une réponse du modèle compte dans le quota ; un échec sans réponse ne compte pas (ADR-033).
+- Un worker tué pendant une génération laisse le job « en cours » jusqu'à la redélivrance de la tâche, réglée à 30 minutes (`visibility_timeout`, toujours supérieur à la tâche la plus longue).
+
+### Alternatives écartées
+
+- **Un appel par cours** : plus long et plus coûteux, pour un QCM de quelques questions.
+- **Faire confiance aux sources et à l'ordre donnés par le modèle** : faux liens possibles, et une bonne réponse trop souvent en position 1.
+
+---
+
+## ADR-038 — Réglage du modèle local à partir de mesures
+
+- **Date** : 30/12/2026
+- **Statut** : Acceptée — précise les ADR-031 et 033
+- **Story** : S10
+
+### Contexte
+
+Le premier essai réel a échoué : les réponses étaient coupées par la limite de tokens, puis dépassaient le timeout de 300 s. Les estimations venaient d'un benchmark sur une phrase de 99 tokens. Sur une vraie consigne plus un cours, le processeur lit environ 4 fois plus lentement.
+
+### Décision
+
+Réglages faits à partir de mesures, sur un i5-1235U avec `qwen2.5:3b` :
+
+| Essai                                 | Entrée        | Sortie         | Durée | Résultat              |
+| ------------------------------------- | ------------- | -------------- | ----- | --------------------- |
+| 5 questions, cours court, prompt `v1` | 795           | 1 097          | 167 s | Réussi                |
+| 5 questions, cours long, prompt `v1`  | environ 2 000 | coupée à 1 400 | 397 s | Sortie coupée         |
+| 5 questions, cours long, prompt `v2`  | 1 401         | 552            | 165 s | Réussi, un seul appel |
+
+- **Prompt `quiz_generation@v2`** : réponses courtes et JSON compact sur une ligne. Il divise par deux les tokens écrits. `v1` reste en place pour la traçabilité.
+- **Plafond d'entrée propre au QCM** (`QUIZ_MAX_INPUT_TOKENS` = 1 500 en local), environ 250 tokens prévus par question en sortie.
+- **Limites servies par l'API** : la réponse du quota des QCM porte `min_questions`, `max_questions` et `max_courses`, et le front construit son formulaire avec. Une seule source de vérité, réglable par `.env` (5 questions en local).
+- **Pas de relance sur un timeout du modèle local** (`LocalModelTimeout`) : la même requête sur la même machine dépasserait à nouveau. Timeout d'Ollama : 420 s.
+- **Quota quotidien séparé** pour les QCM (`Plan.daily_quiz_generations` : 3, 10, 30).
+
+### Conséquences
+
+- Un QCM de 5 questions prend environ 3 minutes en local. Avec Mistral, 10 questions et le budget d'entrée par défaut redeviennent possibles en quelques secondes.
+- Si une relance suit une réponse invalide de 420 s, elle est coupée par la limite Celery de 840 s.
+
+### Alternatives écartées
+
+- **Allonger les délais sans rien changer d'autre** : une attente de 6 à 7 minutes et des sorties toujours coupées.
+- **Limites écrites en dur dans le front** : faux dès que `.env` change, et erreurs `400` pour l'élève.
+
+---
+
+## ADR-039 — Une interface qui résiste à la traduction et aux extensions
+
+- **Date** : 30/12/2026
+- **Statut** : Acceptée
+- **Story** : S10
+
+### Contexte
+
+Pendant la recette, un clic sur « Générer le QCM » a fait planter la page (`insertBefore … is not a child of this node`). Une extension du navigateur, ou la traduction automatique, avait remplacé un texte par sa propre balise. React voulait insérer le spinner du bouton devant un nœud qui n'existait plus.
+
+### Décision
+
+- Le spinner de `Button` est **toujours présent**, masqué avec `hidden` : React ne fait que changer une classe, il n'insère plus rien.
+- Le contenu du bouton est entouré d'un `<span>`, de même que les textes qui apparaissent ou disparaissent dans les messages d'état.
+- La page déclare sa langue (`<html lang="fr">`), pour que le navigateur ne propose pas de la traduire. C'est aussi le critère 8.3 du RGAA.
+
+### Conséquences
+
+- Les élèves qui utilisent la traduction ou des extensions ne voient plus la page d'erreur.
+- Règle à suivre dans les futurs composants : jamais de texte nu à côté d'un élément conditionnel.

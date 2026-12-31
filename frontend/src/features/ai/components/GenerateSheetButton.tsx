@@ -14,24 +14,19 @@ import { useToast } from "@/shared/ui/toast/useToast";
 import {
   isFinished,
   useAIJob,
-  useSheetQuota,
+  useGenerationQuota,
   useStartSheetGeneration,
 } from "../hooks";
 
-function remainingLabel(remaining: number, limit: number): string {
-  if (remaining === 0) {
-    return `Tu as utilisé tes ${limit} générations d'aujourd'hui. Le compteur se réinitialise à minuit.`;
-  }
-  const word = remaining === 1 ? "génération" : "générations";
-  return `Il te reste ${remaining} ${word} aujourd'hui (sur ${limit}).`;
-}
+import { remainingLabel } from "../format";
+import { ProcessingNotice } from "./ProcessingNotice";
 
 export function GenerateSheetButton({ course }: { course: Course }) {
   const [open, setOpen] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
 
-  const quota = useSheetQuota(open);
+  const quota = useGenerationQuota("sheet", open);
   const start = useStartSheetGeneration();
   const job = useAIJob(jobId);
   const queryClient = useQueryClient();
@@ -135,11 +130,11 @@ export function GenerateSheetButton({ course }: { course: Course }) {
               )}
               {quota.data && (
                 <>
-                  <p>
-                    {quota.data.externalProcessing
-                      ? "Le contenu de ce cours sera envoyé à Mistral AI (hébergé en Europe) pour générer la fiche."
-                      : "Le contenu de ce cours est analysé par un modèle d'IA installé sur nos serveurs : il n'est envoyé à aucun service extérieur."}
-                  </p>
+                  <ProcessingNotice
+                    external={quota.data.externalProcessing}
+                    subject="ce cours"
+                    result="la fiche"
+                  />
                   <p>{remainingLabel(remaining, quota.data.limit)}</p>
                 </>
               )}
@@ -159,9 +154,14 @@ export function GenerateSheetButton({ course }: { course: Course }) {
           {/* Always rendered while a job exists, so the progress is announced. */}
           {jobId !== null && (
             <p role="status">
-              {running &&
-                "Génération en cours… Cela peut prendre quelques minutes. Tu peux fermer cette fenêtre : la fiche apparaîtra dans le casier."}
-              {status === "succeeded" && "Ta fiche est prête."}
+              {running && (
+                <span>
+                  Génération en cours… Cela peut prendre quelques minutes. Tu
+                  peux fermer cette fenêtre : la fiche apparaîtra dans le
+                  casier.
+                </span>
+              )}
+              {status === "succeeded" && <span>Ta fiche est prête.</span>}
             </p>
           )}
 

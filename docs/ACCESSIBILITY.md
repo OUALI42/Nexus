@@ -4,35 +4,35 @@ Objectif : WCAG 2.2 niveau AA, plus des cibles de 44 px (critère 2.5.5, niveau 
 
 ## Vérifications automatiques (CI)
 
-| Vérification | Outil | Fichier |
-| --- | --- | --- |
-| Contraste AA des couleurs, dans les deux thèmes | Calcul WCAG sur les tokens | `src/styles/tokens.test.ts` |
-| Règles WCAG A/AA (noms, rôles, ARIA, labels…) | axe-core | `RootLayout.test.tsx`, `DesignSystemPage.test.tsx` |
-| Lien d'évitement, page active, focus après navigation | Testing Library | `RootLayout.test.tsx` |
-| Piège de focus, Échap, retour du focus de la modale | Testing Library | `Modal.test.tsx` |
-| Annonce des toasts, pause, erreurs persistantes | Testing Library | `ToastProvider.test.tsx` |
-| Labels, aides et erreurs des champs | Testing Library | `Input.test.tsx` |
-| Délai d'inactivité ajustable (WCAG 2.2.1) | Testing Library, faux minuteurs | `IdleSessionManager.test.tsx` |
+| Vérification                                          | Outil                           | Fichier                                            |
+| ----------------------------------------------------- | ------------------------------- | -------------------------------------------------- |
+| Contraste AA des couleurs, dans les deux thèmes       | Calcul WCAG sur les tokens      | `src/styles/tokens.test.ts`                        |
+| Règles WCAG A/AA (noms, rôles, ARIA, labels…)         | axe-core                        | `RootLayout.test.tsx`, `DesignSystemPage.test.tsx` |
+| Lien d'évitement, page active, focus après navigation | Testing Library                 | `RootLayout.test.tsx`                              |
+| Piège de focus, Échap, retour du focus de la modale   | Testing Library                 | `Modal.test.tsx`                                   |
+| Annonce des toasts, pause, erreurs persistantes       | Testing Library                 | `ToastProvider.test.tsx`                           |
+| Labels, aides et erreurs des champs                   | Testing Library                 | `Input.test.tsx`                                   |
+| Délai d'inactivité ajustable (WCAG 2.2.1)             | Testing Library, faux minuteurs | `IdleSessionManager.test.tsx`                      |
 
 ## Vérifications manuelles
 
 À refaire avant chaque démonstration, dans les deux thèmes.
 
-| Vérification | Méthode | Résultat attendu |
-| --- | --- | --- |
-| Lien d'évitement | Tab au chargement, puis Entrée, puis Tab | Le focus passe directement au contenu |
-| Navigation au clavier | Parcourir toute l'interface avec Tab et Maj+Tab | Tout est atteignable, focus toujours visible, ordre logique |
-| Cibles de 44 px | Script de la console (ci-dessous) | Aucun élément listé, hors liens dans du texte |
-| Audit Lighthouse | F12, onglet Lighthouse, catégorie Accessibilité | Score de 100 |
-| Lecteur d'écran | NVDA : navigation, modale, toasts | Titres, pages actives, fenêtres et notifications annoncés |
-| Zoom à 200 % | Ctrl + molette | Pas de texte coupé, pas de défilement horizontal |
-| Mobile | Mode appareil de F12, 390 px de large | Barre du bas utilisable, contenu jamais caché |
-| Animations réduites | Paramètres Windows, Accessibilité, Effets visuels, Effets d'animation désactivés | Aucune animation |
-| Formulaire d'inscription | Envoi vide, puis correction au clavier | Focus sur le premier champ en erreur, erreurs annoncées sous chaque champ |
-| Mot de passe | Bouton afficher/masquer au clavier, saisie | État du bouton annoncé, force annoncée en mots |
-| Vérification de l'e-mail | Résultat de la confirmation | Focus sur le nouveau titre, action adaptée au cas |
-| Formulaire de connexion | Envoi vide, échec, blocage, au clavier | Focus sur le champ à corriger, messages annoncés, aucun champ désigné comme faux |
-| Avertissement d'inactivité | Durées courtes en développement, NVDA | Titre et délai annoncés, Échap et « Rester connecté » prolongent la session |
+| Vérification               | Méthode                                                                          | Résultat attendu                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Lien d'évitement           | Tab au chargement, puis Entrée, puis Tab                                         | Le focus passe directement au contenu                                            |
+| Navigation au clavier      | Parcourir toute l'interface avec Tab et Maj+Tab                                  | Tout est atteignable, focus toujours visible, ordre logique                      |
+| Cibles de 44 px            | Script de la console (ci-dessous)                                                | Aucun élément listé, hors liens dans du texte                                    |
+| Audit Lighthouse           | F12, onglet Lighthouse, catégorie Accessibilité                                  | Score de 100                                                                     |
+| Lecteur d'écran            | NVDA : navigation, modale, toasts                                                | Titres, pages actives, fenêtres et notifications annoncés                        |
+| Zoom à 200 %               | Ctrl + molette                                                                   | Pas de texte coupé, pas de défilement horizontal                                 |
+| Mobile                     | Mode appareil de F12, 390 px de large                                            | Barre du bas utilisable, contenu jamais caché                                    |
+| Animations réduites        | Paramètres Windows, Accessibilité, Effets visuels, Effets d'animation désactivés | Aucune animation                                                                 |
+| Formulaire d'inscription   | Envoi vide, puis correction au clavier                                           | Focus sur le premier champ en erreur, erreurs annoncées sous chaque champ        |
+| Mot de passe               | Bouton afficher/masquer au clavier, saisie                                       | État du bouton annoncé, force annoncée en mots                                   |
+| Vérification de l'e-mail   | Résultat de la confirmation                                                      | Focus sur le nouveau titre, action adaptée au cas                                |
+| Formulaire de connexion    | Envoi vide, échec, blocage, au clavier                                           | Focus sur le champ à corriger, messages annoncés, aucun champ désigné comme faux |
+| Avertissement d'inactivité | Durées courtes en développement, NVDA                                            | Titre et délai annoncés, Échap et « Rester connecté » prolongent la session      |
 
 ### Script de vérification des cibles
 
@@ -46,7 +46,6 @@ Objectif : WCAG 2.2 niveau AA, plus des cibles de 44 px (critère 2.5.5, niveau 
 Les éléments de 1 px de large sont exclus : ce sont les champs masqués du sélecteur de
 thème, dont la cible réelle est le label de 44 px. Les liens placés dans une phrase
 sont exemptés par la WCAG (critère 2.5.5).
-
 
 ## Casiers et cours (S7)
 
@@ -91,7 +90,6 @@ sont exemptés par la WCAG (critère 2.5.5).
 - Navigation aux flèches dans les groupes de couleurs et d'icônes.
 - Description accessible du champ de dépôt (aide et erreur).
 
-
 ## Fiches de révision (S8)
 
 ### Éditeur
@@ -118,8 +116,6 @@ sont exemptés par la WCAG (critère 2.5.5).
 - La fiche est un `<article>`. Son titre est le `h1`, et les `h2` et `h3` du contenu se placent dessous : la hiérarchie reste correcte.
 - Les liens d'une fiche dans la page du casier portent le titre et la date de modification : « Suites numériques : l'essentiel Modifiée le 20 novembre 2026 ».
 - Les fiches et les cours ont des icônes différentes (carnet et document), en plus de leurs titres de section.
-
-
 
 ## Génération de fiches par l'IA (S9)
 
@@ -150,3 +146,33 @@ Un bandeau en texte (« Générée par l'IA à partir de tes cours : vérifie so
 ### Tests automatiques
 
 `GenerateSheetButton.test.tsx` : 8 tests, dont un audit axe avec la fenêtre ouverte, le bouton désactivé quand le quota est épuisé ou impossible à vérifier, et l'annonce des erreurs. `PrivacyPolicyPage.test.tsx` vérifie la section sur l'IA. Recette manuelle : clavier seul, mode sombre, largeur de 320 px et zoom à 200 %.
+
+## QCM (S10)
+
+### Génération
+
+- Les cours sont de vraies cases à cocher dans un `<fieldset>` avec sa `<legend>` (« Cours à utiliser ») et une indication du maximum. Au maximum, les cases non cochées sont désactivées.
+- Le nombre de questions est un `<select>` natif, avec son `<label>`. Ses options viennent du serveur.
+- Destination des cours, quota, progression et erreurs : mêmes règles que pour la fiche (S9). Un échec est annoncé par un toast si la fenêtre a été fermée.
+
+### Passer un QCM
+
+- Une question à la fois. « Question 3 sur 10 » est écrit en texte, et nomme la barre `<progress>` native.
+- Les propositions sont de vrais boutons radio dans un `<fieldset>` dont la `<legend>` contient l'énoncé : Tab pour entrer dans le groupe, flèches pour choisir.
+- Le focus passe sur l'énoncé (`h2`, `tabIndex={-1}`) à chaque changement de question, pour qu'il soit annoncé.
+- La sélection est visible par le bouton radio et le texte en gras, pas seulement par la couleur.
+- Terminer avec des questions sans réponse ouvre une confirmation qui en dit le nombre.
+
+### Correction
+
+- Score en texte : « 7 sur 10 (70 % de bonnes réponses) ».
+- Chaque question est un `<article>` nommé par son titre. Le verdict est un mot **et** une icône décorative : « Juste », « Faux » ou « Sans réponse ».
+- Le lien vers le cours précise le titre, la page et « (nouvel onglet) ».
+
+### Robustesse
+
+Le texte des boutons et des messages qui changent est entouré d'un élément, et le spinner des boutons n'est jamais inséré ni retiré, seulement masqué : la traduction automatique ou une extension ne fait plus planter la page (ADR-039). La page déclare `lang="fr"`.
+
+### Tests automatiques
+
+Audit axe sur la fenêtre de génération, le QCM et la correction. Rôles et noms accessibles vérifiés : groupe nommé par l'énoncé, barre de progression nommée par son texte, articles de correction, liens nommés.

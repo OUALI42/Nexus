@@ -2,16 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   fetchAIJob,
-  fetchSheetQuota,
+  fetchGenerationQuota,
+  startQuizGeneration,
   startSheetGeneration,
   type AIJob,
+  type GenerationKind,
+  type QuizGenerationPayload,
 } from "./api";
 
 const JOB_POLL_INTERVAL_MS = 2000;
 
 export const aiKeys = {
   all: ["ai"] as const,
-  quota: () => [...aiKeys.all, "quota"] as const,
+  quota: (kind: GenerationKind) => [...aiKeys.all, "quota", kind] as const,
   job: (jobId: string) => [...aiKeys.all, "job", jobId] as const,
 };
 
@@ -19,10 +22,10 @@ export function isFinished(job: AIJob | undefined): boolean {
   return job?.status === "succeeded" || job?.status === "failed";
 }
 
-export function useSheetQuota(enabled: boolean) {
+export function useGenerationQuota(kind: GenerationKind, enabled: boolean) {
   return useQuery({
-    queryKey: aiKeys.quota(),
-    queryFn: ({ signal }) => fetchSheetQuota(signal),
+    queryKey: aiKeys.quota(kind),
+    queryFn: ({ signal }) => fetchGenerationQuota(kind, signal),
     enabled,
   });
 }
@@ -32,7 +35,17 @@ export function useStartSheetGeneration() {
   return useMutation({
     mutationFn: startSheetGeneration,
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: aiKeys.quota() }),
+      queryClient.invalidateQueries({ queryKey: aiKeys.quota("sheet") }),
+  });
+}
+
+export function useStartQuizGeneration(lockerId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: QuizGenerationPayload) =>
+      startQuizGeneration(lockerId, payload),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: aiKeys.quota("quiz") }),
   });
 }
 
