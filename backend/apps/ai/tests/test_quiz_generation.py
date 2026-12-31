@@ -43,7 +43,7 @@ def build(courses, *, room=10_000, count=5):
 
 
 def test_the_quiz_prompt_is_versioned():
-    assert current_prompt("quiz_generation").id == "quiz_generation@v2"
+    assert current_prompt("quiz_generation").id == "quiz_generation@v3"
 
 
 def test_the_previous_quiz_prompt_stays_available():
@@ -88,6 +88,15 @@ def test_the_block_tag_changes_on_every_request():
     second = tag.search(build([course(1, "A", 1)]).request.user).group(1)
 
     assert first != second
+
+
+def test_the_task_is_repeated_after_the_course():
+    user = build([course(1, "Suites", 1)], count=4).request.user
+    closing = re.search(r"</cours-[0-9a-f]{16}>", user)
+
+    # The reminder comes after the block: a hidden instruction is not the last word.
+    assert closing is not None
+    assert "Rédige maintenant exactement 4 questions" in user[closing.end() :]
 
 
 def test_the_budget_is_shared_between_the_courses():

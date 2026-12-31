@@ -245,9 +245,12 @@ def run_quiz_generation(job_id: int) -> None:
             except LLMInvalidOutput as error:
                 # Raised by the client (output cut by the token limit) or by the
                 # schema validation: in both cases, one more try.
+                # error.detail holds field names and counts only, never course text.
                 logger.warning(
-                    "Unusable LLM output",
-                    extra={"job_id": job_id, "attempt": attempt, "error": error.detail},
+                    "Unusable LLM output (job %s, attempt %s): %s",
+                    job_id,
+                    attempt,
+                    error.detail,
                 )
     except LLMError as error:
         logger.warning(
